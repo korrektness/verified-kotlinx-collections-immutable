@@ -1,0 +1,148 @@
+core/commonMain/src/implementations/immutableList/PersistentVectorBuilder.kt:14:1 Could not establish a generated Kotlin obligation [not.wellformed/insufficient.permission]: Contract might not be well-formed. There might be insufficient permission to access v_ret_4.bf_rootShift
+core/commonMain/src/implementations/immutableList/PersistentVectorBuilder.kt:87:5 Could not establish the assertion.
+core/commonMain/src/implementations/immutableList/PersistentVectorBuilder.kt:97:5 Could not establish the assertion.
+core/commonMain/src/implementations/immutableList/PersistentVectorBuilder.kt:123:13 Could not establish that the index into array 'mutableTail' is less than its size.
+core/commonMain/src/implementations/immutableList/PersistentVectorBuilder.kt:123:13 Could not establish that the index into array 'mutableTail' is not negative.
+core/commonMain/src/implementations/immutableList/PersistentVectorBuilder.kt:165:13 Could not establish that the index into array 'mutableRoot' is less than its size.
+core/commonMain/src/implementations/immutableList/PersistentVectorBuilder.kt:165:13 Could not establish that the index into array 'mutableRoot' is not negative.
+core/commonMain/src/implementations/immutableList/PersistentVectorBuilder.kt:168:43 Could not establish that the index into array 'mutableRoot' is less than its size.
+core/commonMain/src/implementations/immutableList/PersistentVectorBuilder.kt:168:43 Could not establish that the index into array 'mutableRoot' is not negative.
+core/commonMain/src/implementations/immutableList/PersistentVectorBuilder.kt:189:13 Could not establish the assertion.
+core/commonMain/src/implementations/immutableList/PersistentVectorBuilder.kt:192:13 Could not establish that the index into array 'buffers' is less than its size.
+core/commonMain/src/implementations/immutableList/PersistentVectorBuilder.kt:213:13 Could not establish that the index into array 'buffer' is less than its size.
+core/commonMain/src/implementations/immutableList/PersistentVectorBuilder.kt:213:13 Could not establish that the index into array 'buffer' is not negative.
+core/commonMain/src/implementations/immutableList/PersistentVectorBuilder.kt:269:29 Could not establish that the index into array 'mutableRoot' is less than its size.
+core/commonMain/src/implementations/immutableList/PersistentVectorBuilder.kt:269:29 Could not establish that the index into array 'mutableRoot' is not negative.
+core/commonMain/src/implementations/immutableList/PersistentVectorBuilder.kt:274:33 Could not establish that the index into array 'mutableRoot' is less than its size.
+core/commonMain/src/implementations/immutableList/PersistentVectorBuilder.kt:274:33 Could not establish that the index into array 'mutableRoot' is not negative.
+core/commonMain/src/implementations/immutableList/PersistentVectorBuilder.kt:301:5 Could not establish the assertion.
+core/commonMain/src/implementations/immutableList/PersistentVectorBuilder.kt:311:31 Could not establish that the index into array 'tail' is less than its size.
+core/commonMain/src/implementations/immutableList/PersistentVectorBuilder.kt:324:5 Could not establish the assertion.
+core/commonMain/src/implementations/immutableList/PersistentVectorBuilder.kt:328:34 Could not establish that the index into array 'root' is less than its size.
+core/commonMain/src/implementations/immutableList/PersistentVectorBuilder.kt:339:32 Could not establish that the index into array 'mutableRoot' is less than its size.
+core/commonMain/src/implementations/immutableList/PersistentVectorBuilder.kt:339:32 Could not establish that the index into array 'mutableRoot' is not negative.
+core/commonMain/src/implementations/immutableList/PersistentVectorBuilder.kt:342:17 Could not establish that the index into array 'mutableRoot' is less than its size.
+core/commonMain/src/implementations/immutableList/PersistentVectorBuilder.kt:351:5 Could not establish the assertion.
+core/commonMain/src/implementations/immutableList/PersistentVectorBuilder.kt:382:9 Could not establish the assertion.
+core/commonMain/src/implementations/immutableList/PersistentVectorBuilder.kt:440:63 Could not establish that the index into array 'buffers' is less than its size.
+core/commonMain/src/implementations/immutableList/PersistentVectorBuilder.kt:440:63 Could not establish that the index into array 'buffers' is not negative.
+core/commonMain/src/implementations/immutableList/PersistentVectorBuilder.kt:454:5 Could not establish the assertion.
+core/commonMain/src/implementations/immutableList/PersistentVectorBuilder.kt:474:13 Could not establish that the index into array 'buffers' is less than its size.
+core/commonMain/src/implementations/immutableList/PersistentVectorBuilder.kt:474:13 Could not establish that the index into array 'buffers' is not negative.
+core/commonMain/src/implementations/immutableList/PersistentVectorBuilder.kt:485:5 Could not establish the assertion.
+core/commonMain/src/implementations/immutableList/PersistentVectorBuilder.kt:497:9 Could not establish that the index into array 'buffers' is less than its size.
+core/commonMain/src/implementations/immutableList/PersistentVectorBuilder.kt:515:17 Could not establish that the index into array 'buffers' is less than its size.
+core/commonMain/src/implementations/immutableList/PersistentVectorBuilder.kt:525:13 Could not establish that the index into array 'buffers' is less than its size.
+core/commonMain/src/implementations/immutableList/PersistentVectorBuilder.kt:535:16 Could not establish that the index into array 'buffer' is less than its size.
+core/commonMain/src/implementations/immutableList/PersistentVectorBuilder.kt:546:22 Could not establish that the index into array 'buffer' is less than its size.
+core/commonMain/src/implementations/immutableList/PersistentVectorBuilder.kt:546:22 Could not establish that the index into array 'buffer' is not negative.
+core/commonMain/src/implementations/immutableList/PersistentVectorBuilder.kt:562:38 Could not establish that the index into array 'tail' is less than its size.
+core/commonMain/src/implementations/immutableList/PersistentVectorBuilder.kt:569:5 Could not establish the assertion.
+core/commonMain/src/implementations/immutableList/PersistentVectorBuilder.kt:576:30 Could not establish that the index into array 'tail' is less than its size.
+core/commonMain/src/implementations/immutableList/PersistentVectorBuilder.kt:579:30 Could not establish that the index into array 'tail' is less than its size.
+core/commonMain/src/implementations/immutableList/PersistentVectorBuilder.kt:579:30 Could not establish that the index into array 'tail' is not negative.
+core/commonMain/src/implementations/immutableList/PersistentVectorBuilder.kt:581:13 Could not establish that the index into array 'mutableTail' is less than its size.
+core/commonMain/src/implementations/immutableList/PersistentVectorBuilder.kt:597:5 Could not establish the assertion.
+core/commonMain/src/implementations/immutableList/PersistentVectorBuilder.kt:601:34 Could not establish that the index into array 'root' is less than its size.
+core/commonMain/src/implementations/immutableList/PersistentVectorBuilder.kt:601:34 Could not establish that the index into array 'root' is not negative.
+core/commonMain/src/implementations/immutableList/PersistentVectorBuilder.kt:603:13 Could not establish that the index into array 'mutableRoot' is less than its size.
+core/commonMain/src/implementations/immutableList/PersistentVectorBuilder.kt:609:13 Could not establish that the index into array 'root' is less than its size.
+core/commonMain/src/implementations/immutableList/PersistentVectorBuilder.kt:618:47 Could not establish that the index into array 'mutableRoot' is less than its size.
+core/commonMain/src/implementations/immutableList/PersistentVectorBuilder.kt:618:47 Could not establish that the index into array 'mutableRoot' is not negative.
+core/commonMain/src/implementations/immutableList/PersistentVectorBuilder.kt:622:34 Could not establish that the index into array 'mutableRoot' is less than its size.
+core/commonMain/src/implementations/immutableList/PersistentVectorBuilder.kt:622:34 Could not establish that the index into array 'mutableRoot' is not negative.
+core/commonMain/src/implementations/immutableList/PersistentVectorBuilder.kt:650:13 Could not establish that the index into array 'newRoot' is less than its size.
+core/commonMain/src/implementations/immutableList/PersistentVectorBuilder.kt:670:31 Could not establish that the index into array 'root' is less than its size.
+core/commonMain/src/implementations/immutableList/PersistentVectorBuilder.kt:670:31 Could not establish that the index into array 'root' is not negative.
+core/commonMain/src/implementations/immutableList/PersistentVectorBuilder.kt:674:28 Could not establish that the index into array 'root' is less than its size.
+core/commonMain/src/implementations/immutableList/PersistentVectorBuilder.kt:674:28 Could not establish that the index into array 'root' is not negative.
+core/commonMain/src/implementations/immutableList/PersistentVectorBuilder.kt:681:9 Could not establish that the index into array 'mutableRoot' is less than its size.
+core/commonMain/src/implementations/immutableList/PersistentVectorBuilder.kt:700:5 Could not establish the assertion.
+core/commonMain/src/implementations/immutableList/PersistentVectorBuilder.kt:774:23 Could not establish that the index into array 'newRoot' is less than its size.
+core/commonMain/src/implementations/immutableList/PersistentVectorBuilder.kt:784:5 Could not establish the assertion.
+core/commonMain/src/implementations/immutableList/PersistentVectorBuilder.kt:795:37 Could not establish that the index into array 'root' is less than its size.
+core/commonMain/src/implementations/immutableList/PersistentVectorBuilder.kt:795:37 Could not establish that the index into array 'root' is not negative.
+core/commonMain/src/implementations/immutableList/PersistentVectorBuilder.kt:798:54 Could not establish that the index into array 'newRoot' is less than its size.
+core/commonMain/src/implementations/immutableList/PersistentVectorBuilder.kt:806:13 Could not establish that the index into array 'newRoot' is less than its size.
+core/commonMain/src/implementations/immutableList/PersistentVectorBuilder.kt:821:5 Could not establish the assertion.
+core/commonMain/src/implementations/immutableList/PersistentVectorBuilder.kt:861:27 Could not establish that the index into array 'buffer' is less than its size.
+core/commonMain/src/implementations/immutableList/PersistentVectorBuilder.kt:871:17 Could not establish that the index into array 'newBuffer' is less than its size.
+core/commonMain/src/implementations/immutableList/PersistentVectorBuilder.kt:871:17 Could not establish that the index into array 'newBuffer' is not negative.
+core/commonMain/src/implementations/immutableList/PersistentVectorBuilder.kt:911:27 Could not establish that the index into array 'buffer' is less than its size.
+core/commonMain/src/implementations/immutableList/PersistentVectorBuilder.kt:923:17 Could not establish that the index into array 'newToBuffer' is less than its size.
+core/commonMain/src/implementations/immutableList/PersistentVectorBuilder.kt:923:17 Could not establish that the index into array 'newToBuffer' is not negative.
+core/commonMain/src/implementations/immutableList/PersistentVectorBuilder.kt:946:30 Could not establish that the index into array 'mutableTail' is less than its size.
+core/commonMain/src/implementations/immutableList/PersistentVectorBuilder.kt:970:37 Could not establish that the index into array 'mutableRoot' is less than its size.
+core/commonMain/src/implementations/immutableList/PersistentVectorBuilder.kt:970:37 Could not establish that the index into array 'mutableRoot' is not negative.
+core/commonMain/src/implementations/immutableList/PersistentVectorBuilder.kt:976:27 Could not establish that the index into array 'mutableRoot' is less than its size.
+core/commonMain/src/implementations/immutableList/PersistentVectorBuilder.kt:976:27 Could not establish that the index into array 'mutableRoot' is not negative.
+core/commonMain/src/implementations/immutableSet/TrieNode.kt:32:1 Could not establish the assertion.
+core/commonMain/src/implementations/immutableSet/TrieNode.kt:33:5 Could not establish the assertion.
+core/commonMain/src/implementations/immutableSet/TrieNode.kt:36:5 Could not establish that the index into array 'newBuffer' is less than its size.
+core/commonMain/src/implementations/immutableSet/TrieNode.kt:40:1 Could not establish the assertion.
+core/commonMain/src/implementations/immutableSet/TrieNode.kt:41:5 Could not establish the assertion.
+core/commonMain/src/implementations/immutableSet/TrieNode.kt:62:17 Could not establish that the index into the following array sub-expression is not negative.
+core/commonMain/src/implementations/immutableSet/TrieNode.kt:64:13 Could not establish that the index into array 'newArray' is less than its size.
+core/commonMain/src/implementations/immutableSet/TrieNode.kt:64:13 Could not establish that the index into array 'newArray' is not negative.
+core/commonMain/src/implementations/immutableSet/TrieNode.kt:94:16 Could not establish that the index into array 'buffer' is less than its size.
+core/commonMain/src/implementations/immutableSet/TrieNode.kt:94:16 Could not establish that the index into array 'buffer' is not negative.
+core/commonMain/src/implementations/immutableSet/TrieNode.kt:99:16 Could not establish that the index into array 'buffer' is less than its size.
+core/commonMain/src/implementations/immutableSet/TrieNode.kt:99:16 Could not establish that the index into array 'buffer' is not negative.
+core/commonMain/src/implementations/immutableSet/TrieNode.kt:141:13 Could not establish that the index into array 'buffer' is less than its size.
+core/commonMain/src/implementations/immutableSet/TrieNode.kt:141:13 Could not establish that the index into array 'buffer' is not negative.
+core/commonMain/src/implementations/immutableSet/TrieNode.kt:145:9 Could not establish that the index into array 'newBuffer' is less than its size.
+core/commonMain/src/implementations/immutableSet/TrieNode.kt:145:9 Could not establish that the index into array 'newBuffer' is not negative.
+core/commonMain/src/implementations/immutableSet/TrieNode.kt:275:18 Could not establish that the index into array 'tempBuffer' is less than its size.
+core/commonMain/src/implementations/immutableSet/TrieNode.kt:298:18 Could not establish that the index into array 'tempBuffer' is less than its size.
+core/commonMain/src/implementations/immutableSet/TrieNode.kt:321:17 Could not establish that the index into array 'buffer' is less than its size.
+core/commonMain/src/implementations/immutableSet/TrieNode.kt:321:31 Could not establish that the index into array 'buffer' is less than its size.
+core/commonMain/src/implementations/immutableSet/TrieNode.kt:335:13 Could not establish that the index into array 'buffer' is less than its size.
+core/commonMain/src/implementations/immutableSet/TrieNode.kt:335:13 Could not establish that the index into array 'buffer' is not negative.
+core/commonMain/src/implementations/immutableSet/TrieNode.kt:364:21 Could not establish the assertion.
+core/commonMain/src/implementations/immutableSet/TrieNode.kt:372:13 Could not establish that the index into array 'buffer' is less than its size.
+core/commonMain/src/implementations/immutableSet/TrieNode.kt:372:13 Could not establish that the index into array 'buffer' is not negative.
+core/commonMain/src/implementations/immutableSet/TrieNode.kt:374:46 Could not establish that the index into array 'buffer' is less than its size.
+core/commonMain/src/implementations/immutableSet/TrieNode.kt:374:46 Could not establish that the index into array 'buffer' is not negative.
+core/commonMain/src/implementations/immutableSet/TrieNode.kt:376:56 Could not establish that the index into array 'buffer' is less than its size.
+core/commonMain/src/implementations/immutableSet/TrieNode.kt:376:56 Could not establish that the index into array 'buffer' is not negative.
+core/commonMain/src/implementations/immutableSet/TrieNode.kt:379:36 Could not establish that the index into array 'buffer' is less than its size.
+core/commonMain/src/implementations/immutableSet/TrieNode.kt:379:36 Could not establish that the index into array 'buffer' is not negative.
+core/commonMain/src/implementations/immutableSet/TrieNode.kt:380:41 Could not establish that the index into array 'buffer' is less than its size.
+core/commonMain/src/implementations/immutableSet/TrieNode.kt:380:41 Could not establish that the index into array 'buffer' is not negative.
+core/commonMain/src/implementations/immutableSet/TrieNode.kt:400:29 Could not establish a generated Kotlin obligation [call.precondition/assertion.false]: The precondition of method mutableAdd might not hold. Assertion intFromRef(boundedplusIntInt(shift, intToRef(5))) <= 30 might not hold.
+core/commonMain/src/implementations/immutableSet/TrieNode.kt:414:29 Could not establish a generated Kotlin obligation [call.precondition/assertion.false]: The precondition of method mutableAdd might not hold. Assertion intFromRef(boundedplusIntInt(shift, intToRef(5))) <= 30 might not hold.
+core/commonMain/src/implementations/immutableSet/TrieNode.kt:468:22 Could not establish the assertion.
+core/commonMain/src/implementations/immutableSet/TrieNode.kt:476:32 Could not establish that the index into array 'buffer' is less than its size.
+core/commonMain/src/implementations/immutableSet/TrieNode.kt:476:32 Could not establish that the index into array 'buffer' is not negative.
+core/commonMain/src/implementations/immutableSet/TrieNode.kt:477:37 Could not establish that the index into array 'buffer' is less than its size.
+core/commonMain/src/implementations/immutableSet/TrieNode.kt:477:37 Could not establish that the index into array 'buffer' is not negative.
+core/commonMain/src/implementations/immutableSet/TrieNode.kt:496:29 Could not establish a generated Kotlin obligation [call.precondition/assertion.false]: The precondition of method TrieNode_f_contains might not hold. Assertion intFromRef(boundedplusIntInt(shift, intToRef(5))) <= 30 might not hold.
+core/commonMain/src/implementations/immutableSet/TrieNode.kt:505:29 Could not establish a generated Kotlin obligation [call.precondition/assertion.false]: The precondition of method TrieNode_f_contains might not hold. Assertion intFromRef(boundedplusIntInt(shift, intToRef(5))) <= 30 might not hold.
+core/commonMain/src/implementations/immutableSet/TrieNode.kt:520:13 Could not establish that the index into array 'buffer' is less than its size.
+core/commonMain/src/implementations/immutableSet/TrieNode.kt:520:13 Could not establish that the index into array 'buffer' is not negative.
+core/commonMain/src/implementations/immutableSet/TrieNode.kt:534:63 Could not establish that the index into array 'buffer' is less than its size.
+core/commonMain/src/implementations/immutableSet/TrieNode.kt:534:63 Could not establish that the index into array 'buffer' is not negative.
+core/commonMain/src/implementations/immutableSet/TrieNode.kt:540:17 Could not establish the assertion.
+core/commonMain/src/implementations/immutableSet/TrieNode.kt:573:32 Could not establish that the index into array 'buffer' is less than its size.
+core/commonMain/src/implementations/immutableSet/TrieNode.kt:573:32 Could not establish that the index into array 'buffer' is not negative.
+core/commonMain/src/implementations/immutableSet/TrieNode.kt:574:37 Could not establish that the index into array 'buffer' is less than its size.
+core/commonMain/src/implementations/immutableSet/TrieNode.kt:574:37 Could not establish that the index into array 'buffer' is not negative.
+core/commonMain/src/implementations/immutableSet/TrieNode.kt:594:39 Could not establish a generated Kotlin obligation [call.precondition/assertion.false]: The precondition of method mutableRemove might not hold. Assertion intFromRef(boundedplusIntInt(shift, intToRef(5))) <= 30 might not hold.
+core/commonMain/src/implementations/immutableSet/TrieNode.kt:611:29 Could not establish a generated Kotlin obligation [call.precondition/assertion.false]: The precondition of method TrieNode_f_contains might not hold. Assertion intFromRef(boundedplusIntInt(shift, intToRef(5))) <= 30 might not hold.
+core/commonMain/src/implementations/immutableSet/TrieNode.kt:629:13 Could not establish that the index into array 'buffer' is less than its size.
+core/commonMain/src/implementations/immutableSet/TrieNode.kt:636:63 Could not establish that the index into array 'buffer' is less than its size.
+core/commonMain/src/implementations/immutableSet/TrieNode.kt:636:63 Could not establish that the index into array 'buffer' is not negative.
+core/commonMain/src/implementations/immutableSet/TrieNode.kt:648:17 Could not establish the assertion.
+core/commonMain/src/implementations/immutableSet/TrieNode.kt:669:28 Could not establish that the index into array 'buffer' is less than its size.
+core/commonMain/src/implementations/immutableSet/TrieNode.kt:669:28 Could not establish that the index into array 'buffer' is not negative.
+core/commonMain/src/implementations/immutableSet/TrieNode.kt:670:33 Could not establish that the index into array 'buffer' is less than its size.
+core/commonMain/src/implementations/immutableSet/TrieNode.kt:670:33 Could not establish that the index into array 'buffer' is not negative.
+core/commonMain/src/implementations/immutableSet/TrieNode.kt:684:21 Could not establish a generated Kotlin obligation [call.precondition/assertion.false]: The precondition of method contains might not hold. Assertion intFromRef(boundedplusIntInt(shift, intToRef(5))) <= 30 might not hold.
+core/commonMain/src/implementations/immutableSet/TrieNode.kt:705:13 Could not establish that the index into array 'buffer' is less than its size.
+core/commonMain/src/implementations/immutableSet/TrieNode.kt:705:13 Could not establish that the index into array 'buffer' is not negative.
+core/commonMain/src/implementations/immutableSet/TrieNode.kt:730:13 Could not establish that the index into array 'buffer' is less than its size.
+core/commonMain/src/implementations/immutableSet/TrieNode.kt:730:13 Could not establish that the index into array 'buffer' is not negative.
+core/commonMain/src/implementations/immutableSet/TrieNode.kt:755:13 Could not establish that the index into array 'buffer' is less than its size.
+core/commonMain/src/implementations/immutableSet/TrieNode.kt:755:13 Could not establish that the index into array 'buffer' is not negative.
+core/commonMain/src/implementations/immutableSet/TrieNode.kt:781:13 Could not establish that the index into array 'buffer' is less than its size.
+core/commonMain/src/implementations/immutableSet/TrieNode.kt:781:13 Could not establish that the index into array 'buffer' is not negative.

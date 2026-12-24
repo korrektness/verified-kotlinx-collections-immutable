@@ -1,0 +1,188 @@
+diff --git a/core/commonMain/src/implementations/immutableList/PersistentVectorBuilder.kt b/core/commonMain/src/implementations/immutableList/PersistentVectorBuilder.kt
+index 15df6dd..d4b5a53 100644
+--- a/core/commonMain/src/implementations/immutableList/PersistentVectorBuilder.kt
++++ b/core/commonMain/src/implementations/immutableList/PersistentVectorBuilder.kt
+@@ -5,6 +5,7 @@
+ 
+ package kotlinx.collections.immutable.implementations.immutableList
+ 
++import org.jetbrains.kotlin.formver.plugin.*
+ import kotlinx.collections.immutable.PersistentList
+ import kotlinx.collections.immutable.internal.ListImplementation.checkElementIndex
+ import kotlinx.collections.immutable.internal.ListImplementation.checkPositionIndex
+@@ -737,6 +738,7 @@ internal class PersistentVectorBuilder<E>(
+ 
+         // skip unaffected leaves
+         while (bufferSize == MAX_BUFFER_SIZE && leafIterator.hasNext()) {
++            loopInvariants { bufferSize >= 0 && bufferSize <= MAX_BUFFER_SIZE }
+             bufferSize = removeAll(predicate, leafIterator.next(), MAX_BUFFER_SIZE, bufferRef)
+         }
+ 
+@@ -758,6 +760,7 @@ internal class PersistentVectorBuilder<E>(
+         val recyclableBuffers = mutableListOf<Array<Any?>>()
+ 
+         while (leafIterator.hasNext()) {
++            loopInvariants { bufferSize >= 0 && bufferSize <= MAX_BUFFER_SIZE }
+             val leaf = leafIterator.next()
+             bufferSize =
+                 recyclableRemoveAll(predicate, leaf, MAX_BUFFER_SIZE, bufferSize, bufferRef, recyclableBuffers, buffers)
+@@ -783,6 +786,7 @@ internal class PersistentVectorBuilder<E>(
+         tail = newTail
+         size = newRootSize + newTailSize
+ 
++        verify(newRootSize == 0 || newTailSize > 0)
+         return true
+     }
+ 
+@@ -885,12 +889,18 @@ internal class PersistentVectorBuilder<E>(
+         bufferSize: Int,
+         bufferRef: ObjectRef
+     ): Int {
++        preconditions { bufferSize >= 0 }
++        postconditions<Int> { it >= 0 && it <= bufferSize }
+         var newBuffer = buffer
+         var newBufferSize = bufferSize
+ 
+         var anyRemoved = false
+ 
+         for (index in 0..<bufferSize) {
++            loopInvariants {
++                newBufferSize >= 0 && newBufferSize <= bufferSize
++                anyRemoved implies (newBufferSize <= index)
++            }
+             @Suppress("UNCHECKED_CAST")
+             val element = buffer[index] as E
+ 
+@@ -930,6 +940,8 @@ internal class PersistentVectorBuilder<E>(
+         recyclableBuffers: MutableList<Array<Any?>>,
+         buffers: MutableList<Array<Any?>>
+     ): Int {
++        preconditions { bufferSize >= 0 && toBufferSize >= 0 && toBufferSize <= MAX_BUFFER_SIZE }
++        postconditions<Int> { it >= 0 && it <= MAX_BUFFER_SIZE }
+         if (isMutable(buffer)) {
+             recyclableBuffers.add(buffer)
+         }
+@@ -941,6 +953,7 @@ internal class PersistentVectorBuilder<E>(
+         var newToBufferSize = toBufferSize
+ 
+         for (index in 0..<bufferSize) {
++            loopInvariants { newToBufferSize >= 0 && newToBufferSize <= MAX_BUFFER_SIZE }
+             @Suppress("UNCHECKED_CAST")
+             val element = buffer[index] as E
+ 
+diff --git a/core/commonMain/src/implementations/immutableSet/TrieNode.kt b/core/commonMain/src/implementations/immutableSet/TrieNode.kt
+index 610cc18..01decb9 100644
+--- a/core/commonMain/src/implementations/immutableSet/TrieNode.kt
++++ b/core/commonMain/src/implementations/immutableSet/TrieNode.kt
+@@ -5,6 +5,7 @@
+ 
+ package kotlinx.collections.immutable.implementations.immutableSet
+ 
++import org.jetbrains.kotlin.formver.plugin.*
+ import kotlinx.collections.immutable.internal.DeltaCounter
+ import kotlinx.collections.immutable.internal.MutabilityOwnership
+ import kotlinx.collections.immutable.internal.assert
+@@ -26,6 +27,7 @@ internal const val MAX_SHIFT = 30
+  * yields a garbage segment instead of failing.
+  */
+ internal fun indexSegment(index: Int, shift: Int): Int {
++    preconditions { shift >= 0 && shift <= MAX_SHIFT }
+     assert { shift <= MAX_SHIFT }
+     return (index shr shift) and MAX_BRANCHING_FACTOR_MINUS_ONE
+ }
+@@ -159,6 +161,7 @@ internal class TrieNode<E>(
+         shift: Int,
+         owner: MutabilityOwnership?
+     ): TrieNode<E> {
++        preconditions { shift >= 0 && shift <= MAX_SHIFT && shift % 5 == 0 }
+         val storedElement = elementAtIndex(elementIndex)
+         return makeNode(
+             storedElement.hashCode(), storedElement,
+@@ -173,6 +176,7 @@ internal class TrieNode<E>(
+         shift: Int,
+         owner: MutabilityOwnership?
+     ): TrieNode<E> {
++        preconditions { shift >= 0 && shift <= MAX_SHIFT && shift % 5 == 0 }
+         val node = makeNodeAtIndex(elementIndex, newElementHash, newElement, shift, owner)
+         return setCellAtIndex(elementIndex, node, owner)
+     }
+@@ -185,6 +189,7 @@ internal class TrieNode<E>(
+         shift: Int,
+         owner: MutabilityOwnership?
+     ): TrieNode<E> {
++        preconditions { shift >= 0 && shift <= MAX_SHIFT + 5 && shift % 5 == 0 }
+         if (shift > MAX_SHIFT) {
+             assert { element1 != element2 }
+             // when two element hashes are entirely equal: the last level subtrie node stores them just as unordered list
+@@ -351,6 +356,7 @@ internal class TrieNode<E>(
+     }
+ 
+     fun contains(elementHash: Int, element: E, shift: Int): Boolean {
++        preconditions { shift >= 0 && shift <= MAX_SHIFT && shift % 5 == 0 }
+         val cellPositionMask = 1 shl indexSegment(elementHash, shift)
+ 
+         if (hasNoCellAt(cellPositionMask)) { // element is absent
+@@ -375,6 +381,7 @@ internal class TrieNode<E>(
+         intersectionSizeRef: DeltaCounter,
+         mutator: PersistentHashSetBuilder<*>
+     ): TrieNode<E> {
++        preconditions { shift >= 0 && shift <= MAX_SHIFT + 5 && shift % 5 == 0 }
+         if (this === otherNode) {
+             intersectionSizeRef.count += this.calculateSize()
+             return this
+@@ -479,6 +486,7 @@ internal class TrieNode<E>(
+         intersectionSizeRef: DeltaCounter,
+         mutator: PersistentHashSetBuilder<*>
+     ): Any? {
++        preconditions { shift >= 0 && shift <= MAX_SHIFT + 5 && shift % 5 == 0 }
+         if (this === otherNode) {
+             intersectionSizeRef += calculateSize()
+             return this
+@@ -592,6 +600,7 @@ internal class TrieNode<E>(
+         intersectionSizeRef: DeltaCounter,
+         mutator: PersistentHashSetBuilder<*>
+     ): Any? {
++        preconditions { shift >= 0 && shift <= MAX_SHIFT + 5 && shift % 5 == 0 }
+         if (this === otherNode) {
+             intersectionSizeRef += calculateSize()
+             return EMPTY
+@@ -706,6 +715,7 @@ internal class TrieNode<E>(
+     }
+ 
+     fun containsAll(otherNode: TrieNode<E>, shift: Int): Boolean {
++        preconditions { shift >= 0 && shift <= MAX_SHIFT + 5 && shift % 5 == 0 }
+         if (this === otherNode) return true
+         // essentially `buffer.containsAll(otherNode.buffer)`
+         if (shift > MAX_SHIFT) return otherNode.buffer.all { it in buffer }
+@@ -754,6 +764,7 @@ internal class TrieNode<E>(
+ 
+ 
+     fun add(elementHash: Int, element: E, shift: Int): TrieNode<E> {
++        preconditions { shift >= 0 && shift <= MAX_SHIFT && shift % 5 == 0 }
+         val cellPositionMask = 1 shl indexSegment(elementHash, shift)
+ 
+         if (hasNoCellAt(cellPositionMask)) { // element is absent
+@@ -777,6 +788,7 @@ internal class TrieNode<E>(
+     }
+ 
+     fun mutableAdd(elementHash: Int, element: E, shift: Int, mutator: PersistentHashSetBuilder<*>): TrieNode<E> {
++        preconditions { shift >= 0 && shift <= MAX_SHIFT && shift % 5 == 0 }
+         val cellPosition = 1 shl indexSegment(elementHash, shift)
+ 
+         if (hasNoCellAt(cellPosition)) { // element is absent
+@@ -802,6 +814,7 @@ internal class TrieNode<E>(
+     }
+ 
+     fun remove(elementHash: Int, element: E, shift: Int): TrieNode<E> {
++        preconditions { shift >= 0 && shift <= MAX_SHIFT && shift % 5 == 0 }
+         val cellPositionMask = 1 shl indexSegment(elementHash, shift)
+ 
+         if (hasNoCellAt(cellPositionMask)) { // element is absent
+@@ -828,6 +841,7 @@ internal class TrieNode<E>(
+     }
+ 
+     fun mutableRemove(elementHash: Int, element: E, shift: Int, mutator: PersistentHashSetBuilder<*>): TrieNode<E> {
++        preconditions { shift >= 0 && shift <= MAX_SHIFT && shift % 5 == 0 }
+         val cellPositionMask = 1 shl indexSegment(elementHash, shift)
+ 
+         if (hasNoCellAt(cellPositionMask)) { // element is absent

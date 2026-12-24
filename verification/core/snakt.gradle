@@ -1,0 +1,7 @@
+apply plugin: "org.jetbrains.kotlin.formver"
+
+formver {
+    verifyOnly("**/immutableList/PersistentVectorBuilder.kt", "**/immutableSet/TrieNode.kt")
+    // Two workers, the default, intermittently ran into the time limit on declarations that take about 10 seconds.
+    verificationWorkers(1)
+}

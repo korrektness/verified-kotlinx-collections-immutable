@@ -1,0 +1,90 @@
+core/commonMain/src/implementations/immutableList/PersistentVectorBuilder.kt:41:25 Call to 'kotlinx.collections.immutable.PersistentList.size' is not checked against its specification because its receiver is not unique. It may throw, and its result is unknown.
+core/commonMain/src/implementations/immutableList/PersistentVectorBuilder.kt:44:34 Read of 'java.util.AbstractList.modCount' has no model.
+core/commonMain/src/implementations/immutableList/PersistentVectorBuilder.kt:52:21 Call to 'kotlin.collections.isEmpty' has no model.
+core/commonMain/src/implementations/immutableList/PersistentVectorBuilder.kt:55:43 Call to 'kotlin.collections.copyOf' has no model.
+core/commonMain/src/implementations/immutableList/PersistentVectorBuilder.kt:121:9 Read of 'java.util.AbstractList.modCount' has no model.
+core/commonMain/src/implementations/immutableList/PersistentVectorBuilder.kt:179:13 Call to 'kotlin.collections.Collection.isEmpty' is not checked against its specification because its receiver is not unique. It may throw, and its result is unknown.
+core/commonMain/src/implementations/immutableList/PersistentVectorBuilder.kt:183:9 Read of 'java.util.AbstractList.modCount' has no model.
+core/commonMain/src/implementations/immutableList/PersistentVectorBuilder.kt:186:32 Call to 'kotlin.collections.Collection.iterator' has no model.
+core/commonMain/src/implementations/immutableList/PersistentVectorBuilder.kt:188:43 Call to 'kotlin.collections.Collection.size' is not checked against its specification because its receiver is not unique. It may throw, and its result is unknown.
+core/commonMain/src/implementations/immutableList/PersistentVectorBuilder.kt:191:21 Call to 'kotlin.collections.Collection.size' is not checked against its specification because its receiver is not unique. It may throw, and its result is unknown.
+core/commonMain/src/implementations/immutableList/PersistentVectorBuilder.kt:193:32 Call to 'kotlin.collections.Collection.size' is not checked against its specification because its receiver is not unique. It may throw, and its result is unknown.
+core/commonMain/src/implementations/immutableList/PersistentVectorBuilder.kt:208:21 Call to 'kotlin.collections.Collection.size' is not checked against its specification because its receiver is not unique. It may throw, and its result is unknown.
+core/commonMain/src/implementations/immutableList/PersistentVectorBuilder.kt:217:43 Call to 'kotlin.collections.Iterator.hasNext' is not checked against its specification because its receiver is not unique. It may throw, and its result is unknown.
+core/commonMain/src/implementations/immutableList/PersistentVectorBuilder.kt:218:31 Call to 'kotlin.collections.Iterator.next' is not checked against its specification because its receiver is not unique. It may throw, and its result is unknown.
+core/commonMain/src/implementations/immutableList/PersistentVectorBuilder.kt:234:31 Call to 'kotlin.Array.iterator' has no model.
+core/commonMain/src/implementations/immutableList/PersistentVectorBuilder.kt:248:16 Call to 'kotlin.collections.Iterator.hasNext' is not checked against its specification because its receiver is not unique. It may throw, and its result is unknown.
+core/commonMain/src/implementations/immutableList/PersistentVectorBuilder.kt:272:15 Call to 'kotlin.collections.Iterator.hasNext' is not checked against its specification because its receiver is not unique. It may throw, and its result is unknown.
+core/commonMain/src/implementations/immutableList/PersistentVectorBuilder.kt:276:20 Call to 'kotlin.collections.Iterator.next' is not checked against its specification because its receiver is not unique. It may throw, and its result is unknown.
+core/commonMain/src/implementations/immutableList/PersistentVectorBuilder.kt:286:45 Call to 'kotlin.collections.Iterator.hasNext' is not checked against its specification because its receiver is not unique. It may throw, and its result is unknown.
+core/commonMain/src/implementations/immutableList/PersistentVectorBuilder.kt:302:9 Read of 'java.util.AbstractList.modCount' has no model.
+core/commonMain/src/implementations/immutableList/PersistentVectorBuilder.kt:378:13 Call to 'kotlin.collections.Collection.isEmpty' is not checked against its specification because its receiver is not unique. It may throw, and its result is unknown.
+core/commonMain/src/implementations/immutableList/PersistentVectorBuilder.kt:382:9 Read of 'java.util.AbstractList.modCount' has no model.
+core/commonMain/src/implementations/immutableList/PersistentVectorBuilder.kt:385:61 Call to 'kotlin.collections.Collection.size' is not checked against its specification because its receiver is not unique. It may throw, and its result is unknown.
+core/commonMain/src/implementations/immutableList/PersistentVectorBuilder.kt:391:37 Call to 'kotlin.collections.Collection.size' is not checked against its specification because its receiver is not unique. It may throw, and its result is unknown.
+core/commonMain/src/implementations/immutableList/PersistentVectorBuilder.kt:396:47 Call to 'kotlin.collections.Collection.iterator' has no model.
+core/commonMain/src/implementations/immutableList/PersistentVectorBuilder.kt:399:21 Call to 'kotlin.collections.Collection.size' is not checked against its specification because its receiver is not unique. It may throw, and its result is unknown.
+core/commonMain/src/implementations/immutableList/PersistentVectorBuilder.kt:406:43 Call to 'kotlin.collections.Collection.size' is not checked against its specification because its receiver is not unique. It may throw, and its result is unknown.
+core/commonMain/src/implementations/immutableList/PersistentVectorBuilder.kt:437:17 Call to 'kotlin.collections.Collection.size' is not checked against its specification because its receiver is not unique. It may throw, and its result is unknown.
+core/commonMain/src/implementations/immutableList/PersistentVectorBuilder.kt:492:16 Call to 'kotlin.collections.ListIterator.previousIndex' has no model.
+core/commonMain/src/implementations/immutableList/PersistentVectorBuilder.kt:493:33 Call to 'kotlin.collections.ListIterator.previous' has no model.
+core/commonMain/src/implementations/immutableList/PersistentVectorBuilder.kt:500:16 Call to 'kotlin.collections.ListIterator.previous' has no model.
+core/commonMain/src/implementations/immutableList/PersistentVectorBuilder.kt:526:42 Call to 'kotlin.collections.Collection.size' is not checked against its specification because its receiver is not unique. It may throw, and its result is unknown.
+core/commonMain/src/implementations/immutableList/PersistentVectorBuilder.kt:549:32 Call to 'kotlin.collections.Collection.iterator' has no model.
+core/commonMain/src/implementations/immutableList/PersistentVectorBuilder.kt:583:9 Read of 'java.util.AbstractList.modCount' has no model.
+core/commonMain/src/implementations/immutableList/PersistentVectorBuilder.kt:714:13 Call to 'kotlin.collections.Collection.isEmpty' is not checked against its specification because its receiver is not unique. It may throw, and its result is unknown.
+core/commonMain/src/implementations/immutableList/PersistentVectorBuilder.kt:715:41 Call to 'kotlin.collections.Collection.contains' has no model.
+core/commonMain/src/implementations/immutableList/PersistentVectorBuilder.kt:722:13 Read of 'java.util.AbstractList.modCount' has no model.
+core/commonMain/src/implementations/immutableList/PersistentVectorBuilder.kt:740:49 Call to 'kotlin.collections.ListIterator.hasNext' has no model.
+core/commonMain/src/implementations/immutableList/PersistentVectorBuilder.kt:742:47 Call to 'kotlin.collections.ListIterator.next' has no model.
+core/commonMain/src/implementations/immutableList/PersistentVectorBuilder.kt:747:23 Call to 'kotlin.collections.ListIterator.hasNext' has no model.
+core/commonMain/src/implementations/immutableList/PersistentVectorBuilder.kt:757:39 Call to 'kotlin.collections.ListIterator.previousIndex' has no model.
+core/commonMain/src/implementations/immutableList/PersistentVectorBuilder.kt:762:16 Call to 'kotlin.collections.ListIterator.hasNext' has no model.
+core/commonMain/src/implementations/immutableList/PersistentVectorBuilder.kt:764:24 Call to 'kotlin.collections.ListIterator.next' has no model.
+core/commonMain/src/implementations/immutableList/PersistentVectorBuilder.kt:778:27 Call to 'kotlin.collections.MutableList.isEmpty' is not checked against its specification because its receiver is not unique. It may throw, and its result is unknown.
+core/commonMain/src/implementations/immutableList/PersistentVectorBuilder.kt:781:67 Call to 'kotlin.collections.MutableList.iterator' has no model.
+core/commonMain/src/implementations/immutableList/PersistentVectorBuilder.kt:783:54 Call to 'kotlin.collections.MutableList.size' is not checked against its specification because its receiver is not unique. It may throw, and its result is unknown.
+core/commonMain/src/implementations/immutableList/PersistentVectorBuilder.kt:951:13 Call to 'kotlin.collections.MutableList.add' is not checked against its specification because its receiver is not unique. It may throw, and its result is unknown.
+core/commonMain/src/implementations/immutableList/PersistentVectorBuilder.kt:967:39 Call to 'kotlin.collections.isNotEmpty' is not checked against its specification because its receiver is not unique. It may throw, and its result is unknown.
+core/commonMain/src/implementations/immutableList/PersistentVectorBuilder.kt:968:25 Call to 'kotlin.collections.MutableList.removeAt' has no model.
+core/commonMain/src/implementations/immutableList/PersistentVectorBuilder.kt:968:52 Call to 'kotlin.collections.MutableList.size' is not checked against its specification because its receiver is not unique. It may throw, and its result is unknown.
+core/commonMain/src/implementations/immutableList/PersistentVectorBuilder.kt:982:13 Call to 'kotlin.collections.MutableList.add' is not checked against its specification because its receiver is not unique. It may throw, and its result is unknown.
+core/commonMain/src/implementations/immutableList/PersistentVectorBuilder.kt:996:17 Read of 'java.util.AbstractList.modCount' has no model.
+core/commonMain/src/implementations/immutableList/PersistentVectorBuilder.kt:1023:17 Read of 'java.util.AbstractList.modCount' has no model.
+core/commonMain/src/implementations/immutableSet/TrieNode.kt:12:3 Call to 'kotlin.takeLowestOneBit' has no model.
+core/commonMain/src/implementations/immutableSet/TrieNode.kt:94:16 Call to 'kotlin.countOneBits' has no model.
+core/commonMain/src/implementations/immutableSet/TrieNode.kt:152:25 Call to 'kotlin.collections.copyOf' has no model.
+core/commonMain/src/implementations/immutableSet/TrieNode.kt:167:13 Call to 'kotlin.hashCode' has no model.
+core/commonMain/src/implementations/immutableSet/TrieNode.kt:196:35 Call to 'kotlin.arrayOf' has no model.
+core/commonMain/src/implementations/immutableSet/TrieNode.kt:204:17 Call to 'kotlin.arrayOf' has no model.
+core/commonMain/src/implementations/immutableSet/TrieNode.kt:206:17 Call to 'kotlin.arrayOf' has no model.
+core/commonMain/src/implementations/immutableSet/TrieNode.kt:212:43 Call to 'kotlin.arrayOf' has no model.
+core/commonMain/src/implementations/immutableSet/TrieNode.kt:230:16 Call to 'kotlin.collections.contains' has no model.
+core/commonMain/src/implementations/immutableSet/TrieNode.kt:247:21 Call to 'kotlin.collections.indexOf' has no model.
+core/commonMain/src/implementations/immutableSet/TrieNode.kt:255:21 Call to 'kotlin.collections.indexOf' has no model.
+core/commonMain/src/implementations/immutableSet/TrieNode.kt:272:26 Call to 'kotlin.collections.copyOf' has no model.
+core/commonMain/src/implementations/immutableSet/TrieNode.kt:282:75 Call to 'kotlin.collections.copyOf' has no model.
+core/commonMain/src/implementations/immutableSet/TrieNode.kt:309:62 Call to 'kotlin.collections.copyOf' has no model.
+core/commonMain/src/implementations/immutableSet/TrieNode.kt:333:62 Call to 'kotlin.collections.copyOf' has no model.
+core/commonMain/src/implementations/immutableSet/TrieNode.kt:340:19 Call to 'kotlin.Array.iterator' has no model.
+core/commonMain/src/implementations/immutableSet/TrieNode.kt:340:19 Call to 'kotlin.collections.Iterator.hasNext' is not checked against its specification because its receiver is not unique. It may throw, and its result is unknown.
+core/commonMain/src/implementations/immutableSet/TrieNode.kt:340:19 Call to 'kotlin.collections.Iterator.next' is not checked against its specification because its receiver is not unique. It may throw, and its result is unknown.
+core/commonMain/src/implementations/immutableSet/TrieNode.kt:353:17 Unsupported construct: `===` on operands that may both hold a boxed Int [KOTLIN_CONSTRUCT]
+core/commonMain/src/implementations/immutableSet/TrieNode.kt:398:63 Call to 'kotlin.countOneBits' has no model.
+core/commonMain/src/implementations/immutableSet/TrieNode.kt:437:37 Call to 'kotlin.hashCode' has no model.
+core/commonMain/src/implementations/immutableSet/TrieNode.kt:453:37 Call to 'kotlin.hashCode' has no model.
+core/commonMain/src/implementations/immutableSet/TrieNode.kt:467:33 Call to 'kotlin.hashCode' has no model.
+core/commonMain/src/implementations/immutableSet/TrieNode.kt:468:33 Call to 'kotlin.hashCode' has no model.
+core/commonMain/src/implementations/immutableSet/TrieNode.kt:504:60 Call to 'kotlin.countOneBits' has no model.
+core/commonMain/src/implementations/immutableSet/TrieNode.kt:534:33 Call to 'kotlin.hashCode' has no model.
+core/commonMain/src/implementations/immutableSet/TrieNode.kt:550:52 Call to 'kotlin.hashCode' has no model.
+core/commonMain/src/implementations/immutableSet/TrieNode.kt:570:24 Call to 'kotlin.countOneBits' has no model.
+core/commonMain/src/implementations/immutableSet/TrieNode.kt:576:63 Call to 'kotlin.arrayOf' has no model.
+core/commonMain/src/implementations/immutableSet/TrieNode.kt:619:35 Call to 'kotlin.collections.copyOf' has no model.
+core/commonMain/src/implementations/immutableSet/TrieNode.kt:649:33 Call to 'kotlin.hashCode' has no model.
+core/commonMain/src/implementations/immutableSet/TrieNode.kt:668:52 Call to 'kotlin.hashCode' has no model.
+core/commonMain/src/implementations/immutableSet/TrieNode.kt:691:24 Call to 'kotlin.countOneBits' has no model.
+core/commonMain/src/implementations/immutableSet/TrieNode.kt:697:63 Call to 'kotlin.arrayOf' has no model.
+core/commonMain/src/implementations/immutableSet/TrieNode.kt:721:39 Call to 'kotlin.collections.all' has no model.
+core/commonMain/src/implementations/immutableSet/TrieNode.kt:721:62 Call to 'kotlin.collections.contains' has no model.
+core/commonMain/src/implementations/immutableSet/TrieNode.kt:750:29 Call to 'kotlin.hashCode' has no model.

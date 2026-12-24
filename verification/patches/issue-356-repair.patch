@@ -1,0 +1,11 @@
+diff --git a/core/commonMain/src/implementations/immutableList/PersistentVectorBuilder.kt b/core/commonMain/src/implementations/immutableList/PersistentVectorBuilder.kt
+--- a/core/commonMain/src/implementations/immutableList/PersistentVectorBuilder.kt
++++ b/core/commonMain/src/implementations/immutableList/PersistentVectorBuilder.kt
+@@ -784,2 +784,7 @@ internal class PersistentVectorBuilder<E>(
+         size = newRootSize + newTailSize
++
++        if (newTailSize == 0 && newRootSize != 0) {
++            pullLastBufferFromRoot(root, newRootSize, rootShift)
++            return true
++        }
+ 

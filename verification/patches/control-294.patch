@@ -1,0 +1,39 @@
+diff --git a/core/commonMain/src/implementations/immutableSet/TrieNode.kt b/core/commonMain/src/implementations/immutableSet/TrieNode.kt
+index 01decb9..f4a5145 100644
+--- a/core/commonMain/src/implementations/immutableSet/TrieNode.kt
++++ b/core/commonMain/src/implementations/immutableSet/TrieNode.kt
+@@ -432,3 +432,3 @@ internal class TrieNode<E>(
+                             val oldSize = mutator.size
+-                            if (shift == MAX_SHIFT) {
++                            if (shift == MAX_SHIFT + 5) {
+                                 thisCell.mutableCollisionAdd(otherNodeCell, mutator)
+@@ -448,3 +448,3 @@ internal class TrieNode<E>(
+                             val oldSize = mutator.size
+-                            if (shift == MAX_SHIFT) {
++                            if (shift == MAX_SHIFT + 5) {
+                                 otherNodeCell.mutableCollisionAdd(thisCell, mutator)
+@@ -529,3 +529,3 @@ internal class TrieNode<E>(
+                         otherNodeCell as E
+-                        val hasElement = if (shift == MAX_SHIFT) {
++                        val hasElement = if (shift == MAX_SHIFT + 5) {
+                             thisCell.collisionContainsElement(otherNodeCell)
+@@ -546,3 +546,3 @@ internal class TrieNode<E>(
+                         thisCell as E
+-                        val hasElement = if (shift == MAX_SHIFT) {
++                        val hasElement = if (shift == MAX_SHIFT + 5) {
+                             otherNodeCell.collisionContainsElement(thisCell)
+@@ -644,3 +644,3 @@ internal class TrieNode<E>(
+                         val oldSize = mutator.size
+-                        val removed = if (shift == MAX_SHIFT) {
++                        val removed = if (shift == MAX_SHIFT + 5) {
+                             thisCell.mutableCollisionRemove(otherNodeCell, mutator)
+@@ -664,3 +664,3 @@ internal class TrieNode<E>(
+                         // "removing" a node from a value is basically checking if the value is contained in the node
+-                        val hasElement = if (shift == MAX_SHIFT) {
++                        val hasElement = if (shift == MAX_SHIFT + 5) {
+                             otherNodeCell.collisionContainsElement(thisCell)
+@@ -745,3 +745,3 @@ internal class TrieNode<E>(
+                     otherNodeCell as E
+-                    val hasElement = if (shift == MAX_SHIFT) {
++                    val hasElement = if (shift == MAX_SHIFT + 5) {
+                         thisCell.collisionContainsElement(otherNodeCell)
