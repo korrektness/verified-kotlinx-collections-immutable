@@ -1,0 +1,356 @@
+diff --git a/core/commonMain/src/implementations/immutableSet/PersistentHashSetBuilder.kt b/core/commonMain/src/implementations/immutableSet/PersistentHashSetBuilder.kt
+index 8e74b64..93dff14 100644
+--- a/core/commonMain/src/implementations/immutableSet/PersistentHashSetBuilder.kt
++++ b/core/commonMain/src/implementations/immutableSet/PersistentHashSetBuilder.kt
+@@ -8,6 +8,7 @@ package kotlinx.collections.immutable.implementations.immutableSet
+ import kotlinx.collections.immutable.PersistentSet
+ import kotlinx.collections.immutable.internal.DeltaCounter
+ import kotlinx.collections.immutable.internal.MutabilityOwnership
++import org.jetbrains.kotlin.formver.plugin.*
+ 
+ internal class PersistentHashSetBuilder<E>(set: PersistentHashSet<E>) :
+     AbstractMutableSet<E>(), PersistentSet.Builder<E> {
+@@ -27,6 +28,7 @@ internal class PersistentHashSetBuilder<E>(set: PersistentHashSet<E>) :
+     // Size change implies structural changes.
+     override var size = set.size
+         set(value) {
++            postconditions<Unit> { changes(this@PersistentHashSetBuilder) }
+             field = value
+             modCount++
+         }
+diff --git a/core/commonMain/src/implementations/immutableSet/TrieNode.kt b/core/commonMain/src/implementations/immutableSet/TrieNode.kt
+index 01decb9..240ae6d 100644
+--- a/core/commonMain/src/implementations/immutableSet/TrieNode.kt
++++ b/core/commonMain/src/implementations/immutableSet/TrieNode.kt
+@@ -28,12 +28,39 @@ internal const val MAX_SHIFT = 30
+  */
+ internal fun indexSegment(index: Int, shift: Int): Int {
+     preconditions { shift >= 0 && shift <= MAX_SHIFT }
++    postconditions<Int> {
++        changes()
++        it == ((index shr shift) and 31)
++        0 <= it && it < 32
++    }
+     assert { shift <= MAX_SHIFT }
+     return (index shr shift) and MAX_BRANCHING_FACTOR_MINUS_ONE
+ }
+ 
+ 
++@Lemma
++private fun twoBits(mask1: Int, mask2: Int) {
++    preconditions { mask1.countOneBits() == 1 && mask2.countOneBits() == 1 && mask1 != mask2 }
++    postconditions<Unit> { (mask1 or mask2).countOneBits() == 2 }
++    verify((mask1 and mask2) == 0)
++}
++
++@Lemma
++private fun sameBit(mask1: Int, mask2: Int) {
++    postconditions<Unit> {
++        (mask1.countOneBits() == 1 && mask2.countOneBits() == 1 && (mask1 and mask2) != 0) implies (mask1 == mask2)
++    }
++}
++
+ private fun <E> Array<Any?>.addElementAtIndex(index: Int, element: E): Array<Any?> {
++    preconditions {
++        0 <= index && index <= size
++        size < Int.MAX_VALUE
++    }
++    postconditions<Array<Any?>> {
++        changes()
++        it.size == size + 1
++    }
+     val newBuffer = arrayOfNulls<Any?>(this.size + 1)
+     this.copyInto(newBuffer, endIndex = index)
+     this.copyInto(newBuffer, index + 1, index, this.size)
+@@ -42,6 +69,11 @@ private fun <E> Array<Any?>.addElementAtIndex(index: Int, element: E): Array<Any
+ }
+ 
+ private fun Array<Any?>.removeCellAtIndex(cellIndex: Int): Array<Any?> {
++    preconditions { 0 <= cellIndex && cellIndex < size }
++    postconditions<Array<Any?>> {
++        changes()
++        it.size == size - 1
++    }
+     val newBuffer = arrayOfNulls<Any?>(this.size - 1)
+     this.copyInto(newBuffer, endIndex = cellIndex)
+     this.copyInto(newBuffer, cellIndex, cellIndex + 1, this.size)
+@@ -60,9 +92,15 @@ private inline fun Array<Any?>.filterTo(
+     newArrayOffset: Int = 0,
+     predicate: (Any?) -> Boolean = { it !== TrieNode.EMPTY }
+ ): Int {
++    preconditions { 0 <= newArrayOffset && newArrayOffset <= newArray.size }
+     var i = 0
+     var j = 0
+     while (i < size) {
++        loopInvariants {
++            0 <= i && i <= size
++            0 <= j && j <= i
++            j <= newArray.size - newArrayOffset
++        }
+         assert { j <= i } // this is extremely important if newArray === this
+         val e = this[i]
+         if (predicate(e)) {
+@@ -81,30 +119,52 @@ internal class TrieNode<E>(
+     var ownedBy: MutabilityOwnership?
+ ) {
+ 
+-    constructor(bitmap: Int, buffer: Array<Any?>) : this(bitmap, buffer, null)
++    init { preconditions { bitmap == 0 || buffer.size == bitmap.countOneBits() } }
++
++    constructor(bitmap: Int, buffer: Array<Any?>) : this(bitmap, buffer, null) {
++        preconditions { bitmap == 0 || buffer.size == bitmap.countOneBits() }
++    }
+ 
+     // here and later:
+     // positionMask — an int in form 2^n, i.e. having the single bit set, whose ordinal is a logical position in buffer
+ 
++    @Law
++    @Pure
++    fun bufferMatchesBitmap(): Boolean = bitmap == 0 || buffer.size == bitmap.countOneBits()
++
++    @Pure
+     private fun hasNoCellAt(positionMask: Int): Boolean {
+         return bitmap and positionMask == 0
+     }
+ 
++    @Pure
++    @WrappingIntArithmetic
+     internal fun indexOfCellAt(positionMask: Int): Int {
++        postconditions<Int> {
++            it == (bitmap and (positionMask - 1)).countOneBits()
++            0 <= it && it <= buffer.size
++            (positionMask.countOneBits() == 1 && (bitmap and positionMask) != 0) implies (it < buffer.size)
++        }
+         return (bitmap and (positionMask - 1)).countOneBits()
+     }
+ 
+     private fun elementAtIndex(index: Int): E {
++        preconditions { 0 <= index && index < buffer.size }
++        postconditions<E> { changes() }
+         @Suppress("UNCHECKED_CAST")
+         return buffer[index] as E
+     }
+ 
+     private fun nodeAtIndex(index: Int): TrieNode<E> {
++        preconditions { 0 <= index && index < buffer.size }
++        postconditions<TrieNode<E>> { changes() }
+         @Suppress("UNCHECKED_CAST")
+         return buffer[index] as TrieNode<E>
+     }
+ 
+     private fun addElementAt(positionMask: Int, element: E, owner: MutabilityOwnership?): TrieNode<E> {
++        preconditions { positionMask.countOneBits() == 1 && (bitmap and positionMask) == 0 }
++        postconditions<TrieNode<E>> { changes(if (owner == null) null else this@TrieNode) }
+         assert { hasNoCellAt(positionMask) }
+ 
+         val index = indexOfCellAt(positionMask)
+@@ -114,6 +174,8 @@ internal class TrieNode<E>(
+     }
+ 
+     private fun setProperties(newBitmap: Int, newBuffer: Array<Any?>, owner: MutabilityOwnership?): TrieNode<E> {
++        preconditions { newBitmap == 0 || newBuffer.size == newBitmap.countOneBits() }
++        postconditions<TrieNode<E>> { changes(if (owner == null) null else this@TrieNode) }
+         if (ownedBy != null && ownedBy === owner) {
+             bitmap = newBitmap
+             buffer = newBuffer
+@@ -128,6 +190,8 @@ internal class TrieNode<E>(
+         newNode: TrieNode<E>,
+         owner: MutabilityOwnership?
+     ): TrieNode<E> {
++        preconditions { 0 <= nodeIndex && nodeIndex < buffer.size }
++        postconditions<TrieNode<E>> { changes(newNode, buffer) }
+         val cell: Any?
+ 
+         val newNodeBuffer = newNode.buffer
+@@ -145,12 +209,15 @@ internal class TrieNode<E>(
+     }
+ 
+     private fun setCellAtIndex(cellIndex: Int, newCell: Any?, owner: MutabilityOwnership?): TrieNode<E> {
++        preconditions { 0 <= cellIndex && cellIndex < buffer.size }
++        postconditions<TrieNode<E>> { changes(if (owner == null) null else buffer) }
+         if (ownedBy != null && ownedBy === owner) {
+             buffer[cellIndex] = newCell
+             return this
+         }
+         val newBuffer = buffer.copyOf()
+         newBuffer[cellIndex] = newCell
++        verify(bitmap == 0 || newBuffer.size == bitmap.countOneBits())
+         return TrieNode(bitmap, newBuffer, owner)
+     }
+ 
+@@ -161,7 +228,10 @@ internal class TrieNode<E>(
+         shift: Int,
+         owner: MutabilityOwnership?
+     ): TrieNode<E> {
+-        preconditions { shift >= 0 && shift <= MAX_SHIFT && shift % 5 == 0 }
++        preconditions {
++            shift >= 0 && shift <= MAX_SHIFT && shift % 5 == 0
++            0 <= elementIndex && elementIndex < buffer.size
++        }
+         val storedElement = elementAtIndex(elementIndex)
+         return makeNode(
+             storedElement.hashCode(), storedElement,
+@@ -176,7 +246,10 @@ internal class TrieNode<E>(
+         shift: Int,
+         owner: MutabilityOwnership?
+     ): TrieNode<E> {
+-        preconditions { shift >= 0 && shift <= MAX_SHIFT && shift % 5 == 0 }
++        preconditions {
++            shift >= 0 && shift <= MAX_SHIFT && shift % 5 == 0
++            0 <= elementIndex && elementIndex < buffer.size
++        }
+         val node = makeNodeAtIndex(elementIndex, newElementHash, newElement, shift, owner)
+         return setCellAtIndex(elementIndex, node, owner)
+     }
+@@ -205,6 +278,12 @@ internal class TrieNode<E>(
+             } else {
+                 arrayOf<Any?>(element2, element1)
+             }
++            proof {
++                verify((1 shl setBit1) != (1 shl setBit2))
++                twoBits(1 shl setBit1, 1 shl setBit2)
++            }
++            verify(((1 shl setBit1) or (1 shl setBit2)).countOneBits() == 2)
++            verify(nodeBuffer.size == 2)
+             return TrieNode((1 shl setBit1) or (1 shl setBit2), nodeBuffer, owner)
+         }
+         // hash segments at the given shift are equal: move these elements into the subtrie
+@@ -214,6 +293,11 @@ internal class TrieNode<E>(
+ 
+ 
+     private fun removeCellAtIndex(cellIndex: Int, positionMask: Int, owner: MutabilityOwnership?): TrieNode<E> {
++        preconditions {
++            0 <= cellIndex && cellIndex < buffer.size
++            positionMask.countOneBits() == 1 && (bitmap and positionMask) != 0
++        }
++        postconditions<TrieNode<E>> { changes(if (owner == null) null else this@TrieNode) }
+         assert { !hasNoCellAt(positionMask) }
+ 
+         val newBitmap = bitmap xor positionMask
+@@ -222,6 +306,8 @@ internal class TrieNode<E>(
+     }
+ 
+     private fun collisionRemoveElementAtIndex(i: Int, owner: MutabilityOwnership?): TrieNode<E> {
++        preconditions { 0 <= i && i < buffer.size }
++        postconditions<TrieNode<E>> { changes(if (owner == null) null else this@TrieNode) }
+         val newBuffer = buffer.removeCellAtIndex(i)
+         return setProperties(newBitmap = 0, newBuffer, owner)
+     }
+@@ -265,6 +351,7 @@ internal class TrieNode<E>(
+         intersectionSizeRef: DeltaCounter,
+         owner: MutabilityOwnership
+     ): TrieNode<E> {
++        preconditions { this === otherNode || buffer.size <= Int.MAX_VALUE - otherNode.buffer.size }
+         if (this === otherNode) {
+             intersectionSizeRef += buffer.size
+             return this
+@@ -347,9 +434,14 @@ internal class TrieNode<E>(
+     }
+ 
+     private fun elementsIdentityEquals(otherNode: TrieNode<E>): Boolean {
++        postconditions<Boolean> { changes() }
+         if (this === otherNode) return true
+         if (bitmap != otherNode.bitmap) return false
+         for (i in buffer.indices) {
++            loopInvariants {
++                buffer === old(buffer) && otherNode.buffer === old(otherNode.buffer)
++                bitmap == otherNode.bitmap
++            }
+             if (buffer[i] !== otherNode.buffer[i]) return false
+         }
+         return true
+@@ -402,6 +494,10 @@ internal class TrieNode<E>(
+         // Note: shift can be MAX_SHIFT here, where a cell holding a node holds a collision node,
+         // so the node-vs-element branches dispatch to the collision helpers instead of descending
+         newBitMap.forEachOneBit { positionMask, newNodeIndex ->
++            loopInvariants {
++                (bitmap or otherNode.bitmap) == newBitMap
++                mutableNode.bitmap == newBitMap
++            }
+             val thisIndex = indexOfCellAt(positionMask)
+             val otherNodeIndex = otherNode.indexOfCellAt(positionMask)
+             mutableNode.buffer[newNodeIndex] = when {
+@@ -506,6 +602,11 @@ internal class TrieNode<E>(
+         var realBitMap = 0
+         // for each bit in intersection mask, try to intersect children
+         newBitMap.forEachOneBit { positionMask, newNodeIndex ->
++            loopInvariants {
++                (bitmap and otherNode.bitmap) == newBitMap
++                mutableNode.bitmap == newBitMap
++                (realBitMap.countOneBits() == 1) implies ((newBitMap and realBitMap) != 0)
++            }
+             val thisIndex = indexOfCellAt(positionMask)
+             val otherNodeIndex = otherNode.indexOfCellAt(positionMask)
+             val newValue = run {
+@@ -562,7 +663,10 @@ internal class TrieNode<E>(
+             }
+             if (newValue !== EMPTY) {
+                 // elements that are not in realBitMap will be removed later
++                verify((positionMask and positionMask) == positionMask)
++                verify(((realBitMap or positionMask) and positionMask) != 0)
+                 realBitMap = realBitMap or positionMask
++                sameBit(realBitMap, positionMask)
+             }
+             mutableNode.buffer[newNodeIndex] = newValue
+         }
+@@ -589,6 +693,7 @@ internal class TrieNode<E>(
+                 // clean up all the EMPTYs in the resulting buffer
+                 val realBuffer = arrayOfNulls<Any>(realSize)
+                 mutableNode.buffer.filterTo(realBuffer)
++                verify(realBuffer.size == realBitMap.countOneBits())
+                 TrieNode<E>(realBitMap, realBuffer, mutator.ownership)
+             }
+         }
+@@ -620,6 +725,11 @@ internal class TrieNode<E>(
+         // keep track of the real mask
+         var realBitMap = bitmap
+         removalBitmap.forEachOneBit { positionMask, _ ->
++            loopInvariants {
++                bitmap == old(bitmap) && otherNode.bitmap == old(otherNode.bitmap)
++                mutableNode.bitmap == bitmap
++                (old(bitmap) and realBitMap) == realBitMap
++            }
+             val thisIndex = indexOfCellAt(positionMask)
+             val otherNodeIndex = otherNode.indexOfCellAt(positionMask)
+             val newValue = run {
+@@ -709,6 +819,7 @@ internal class TrieNode<E>(
+                 // clean up all the EMPTYs in the resulting buffer
+                 val realBuffer = arrayOfNulls<Any>(realSize)
+                 mutableNode.buffer.filterTo(realBuffer)
++                verify(realBuffer.size == realBitMap.countOneBits())
+                 TrieNode<E>(realBitMap, realBuffer, mutator.ownership)
+             }
+         }
+@@ -726,6 +837,9 @@ internal class TrieNode<E>(
+         if (potentialBitMap != otherNode.bitmap) return false
+         // check each child, shortcut to false if any one isn't contained
+         potentialBitMap.forEachOneBit { positionMask, _ ->
++            loopInvariants {
++                (bitmap and otherNode.bitmap) == potentialBitMap
++            }
+             val thisIndex = indexOfCellAt(positionMask)
+             val otherNodeIndex = otherNode.indexOfCellAt(positionMask)
+             val thisCell = buffer[thisIndex]
+diff --git a/core/commonMain/src/internal/ForEachOneBit.kt b/core/commonMain/src/internal/ForEachOneBit.kt
+index 017fe99..9d9618d 100644
+--- a/core/commonMain/src/internal/ForEachOneBit.kt
++++ b/core/commonMain/src/internal/ForEachOneBit.kt
+@@ -5,11 +5,18 @@
+ 
+ package kotlinx.collections.immutable.internal
+ 
++import org.jetbrains.kotlin.formver.plugin.*
++
+ // 'iterate' all the bits set to one in a given integer, in the form of one-bit masks
+ internal inline fun Int.forEachOneBit(body: (mask: Int, index: Int) -> Unit) {
+     var mask = this
+     var index = 0
+     while (mask != 0) {
++        loopInvariants {
++            0 <= index && index <= 32
++            index + mask.countOneBits() == this.countOneBits()
++            (this and mask) == mask
++        }
+         val bit = mask.takeLowestOneBit()
+         body(bit, index)
+         index++

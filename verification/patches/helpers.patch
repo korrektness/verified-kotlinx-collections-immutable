@@ -1,0 +1,324 @@
+diff --git a/core/commonMain/src/implementations/immutableList/Utils.kt b/core/commonMain/src/implementations/immutableList/Utils.kt
+index 888c6b3..4329ed0 100644
+--- a/core/commonMain/src/implementations/immutableList/Utils.kt
++++ b/core/commonMain/src/implementations/immutableList/Utils.kt
+@@ -5,6 +5,7 @@
+ 
+ package kotlinx.collections.immutable.implementations.immutableList
+ 
++import org.jetbrains.kotlin.formver.plugin.*
+ import kotlinx.collections.immutable.PersistentList
+ 
+ internal const val MAX_BUFFER_SIZE = 32
+@@ -14,6 +15,7 @@ internal const val MUTABLE_BUFFER_SIZE = MAX_BUFFER_SIZE + 1
+ 
+ internal class ObjectRef(var value: Any?)
+ 
++@NeverVerify
+ internal fun <E> persistentVectorOf(): PersistentList<E> {
+     return SmallPersistentVector.EMPTY
+ }
+@@ -21,6 +23,12 @@ internal fun <E> persistentVectorOf(): PersistentList<E> {
+ 
+ /** Creates new buffer of [MAX_BUFFER_SIZE] capacity having first element initialized with the specified [element]. */
+ internal fun presizedBufferWith(element: Any?): Array<Any?> {
++    postconditions<Array<Any?>> {
++        changes()
++        it.size == MAX_BUFFER_SIZE
++        it[0] === element
++        forAll<Int> { i -> (1 <= i && i < MAX_BUFFER_SIZE) implies (it[i] === null) }
++    }
+     val buffer = arrayOfNulls<Any?>(MAX_BUFFER_SIZE)
+     buffer[0] = element
+     return buffer
+@@ -32,11 +40,27 @@ internal fun presizedBufferWith(element: Any?): Array<Any?> {
+  * `shift` equal to zero corresponds to the bottommost (leaf) level.
+  * For each upper level `shift` increments by [LOG_MAX_BUFFER_SIZE].
+  */
+-internal fun indexSegment(index: Int, shift: Int): Int =
+-    (index shr shift) and MAX_BUFFER_SIZE_MINUS_ONE
++@Pure
++internal fun indexSegment(index: Int, shift: Int): Int {
++    preconditions { 0 <= shift && shift <= 30 }
++    postconditions<Int> {
++        it == ((index shr shift) and MAX_BUFFER_SIZE_MINUS_ONE)
++        0 <= it && it < MAX_BUFFER_SIZE
++    }
++    return (index shr shift) and MAX_BUFFER_SIZE_MINUS_ONE
++}
+ 
+ /**
+  * Returns the size of trie part of a persistent vector of the specified [vectorSize].
+  */
+-internal fun rootSize(vectorSize: Int) =
+-    (vectorSize - 1) and MAX_BUFFER_SIZE_MINUS_ONE.inv()
++@Pure
++internal fun rootSize(vectorSize: Int): Int {
++    preconditions { vectorSize >= 1 }
++    postconditions<Int> {
++        it == ((vectorSize - 1) and MAX_BUFFER_SIZE_MINUS_ONE.inv())
++        it % MAX_BUFFER_SIZE == 0
++        it <= vectorSize - 1
++        it > vectorSize - 33
++    }
++    return (vectorSize - 1) and MAX_BUFFER_SIZE_MINUS_ONE.inv()
++}
+diff --git a/core/commonMain/src/implementations/immutableMap/TrieNode.kt b/core/commonMain/src/implementations/immutableMap/TrieNode.kt
+index f368541..fa633b4 100644
+--- a/core/commonMain/src/implementations/immutableMap/TrieNode.kt
++++ b/core/commonMain/src/implementations/immutableMap/TrieNode.kt
+@@ -5,6 +5,7 @@
+ 
+ package kotlinx.collections.immutable.implementations.immutableMap
+ 
++import org.jetbrains.kotlin.formver.plugin.*
+ import kotlinx.collections.immutable.internal.DeltaCounter
+ import kotlinx.collections.immutable.internal.MutabilityOwnership
+ import kotlinx.collections.immutable.internal.assert
+@@ -26,12 +27,28 @@ internal const val MAX_SHIFT = 30
+  * [shift] must not exceed [MAX_SHIFT]. Kotlin takes `Int` shift counts mod 32, so overrunning it
+  * yields a garbage segment instead of failing.
+  */
++@NeverVerify
+ internal fun indexSegment(index: Int, shift: Int): Int {
+     assert { shift <= MAX_SHIFT }
+     return (index shr shift) and MAX_BRANCHING_FACTOR_MINUS_ONE
+ }
+ 
+ private fun <K, V> Array<Any?>.insertEntryAtIndex(keyIndex: Int, key: K, value: V): Array<Any?> {
++    preconditions { 0 <= keyIndex && keyIndex <= size && size <= Int.MAX_VALUE - ENTRY_SIZE }
++    postconditions<Array<Any?>> {
++        changes()
++        it.size == size + ENTRY_SIZE
++        it[keyIndex] === key
++        it[keyIndex + 1] === value
++        forAll<Int> { i ->
++            triggers(it[i])
++            (0 <= i && i < keyIndex) implies (it[i] === this@insertEntryAtIndex[i])
++        }
++        forAll<Int> { i ->
++            triggers(it[i])
++            (keyIndex + ENTRY_SIZE <= i && i < it.size) implies (it[i] === this@insertEntryAtIndex[i - ENTRY_SIZE])
++        }
++    }
+     val newBuffer = arrayOfNulls<Any?>(this.size + ENTRY_SIZE)
+     this.copyInto(newBuffer, endIndex = keyIndex)
+     this.copyInto(newBuffer, keyIndex + ENTRY_SIZE, startIndex = keyIndex, endIndex = this.size)
+@@ -41,6 +58,24 @@ private fun <K, V> Array<Any?>.insertEntryAtIndex(keyIndex: Int, key: K, value:
+ }
+ 
+ private fun Array<Any?>.replaceEntryWithNode(keyIndex: Int, nodeIndex: Int, newNode: TrieNode<*, *>): Array<Any?> {
++    preconditions { ENTRY_SIZE <= nodeIndex && nodeIndex <= size && 0 <= keyIndex && keyIndex <= nodeIndex - ENTRY_SIZE }
++    postconditions<Array<Any?>> {
++        changes()
++        it.size == size - 1
++        it[nodeIndex - ENTRY_SIZE] === newNode
++        forAll<Int> { i ->
++            triggers(it[i])
++            (0 <= i && i < keyIndex) implies (it[i] === this@replaceEntryWithNode[i])
++        }
++        forAll<Int> { i ->
++            triggers(it[i])
++            (keyIndex <= i && i < nodeIndex - ENTRY_SIZE) implies (it[i] === this@replaceEntryWithNode[i + ENTRY_SIZE])
++        }
++        forAll<Int> { i ->
++            triggers(it[i])
++            (nodeIndex - 1 <= i && i < it.size) implies (it[i] === this@replaceEntryWithNode[i + 1])
++        }
++    }
+     val newNodeIndex = nodeIndex - ENTRY_SIZE // place where to insert new node in the new buffer
+     val newBuffer = arrayOfNulls<Any?>(this.size - ENTRY_SIZE + 1)
+     this.copyInto(newBuffer, endIndex = keyIndex)
+@@ -50,6 +85,7 @@ private fun Array<Any?>.replaceEntryWithNode(keyIndex: Int, nodeIndex: Int, newN
+     return newBuffer
+ }
+ 
++@NeverVerify
+ private fun <K, V> Array<Any?>.replaceNodeWithEntry(nodeIndex: Int, keyIndex: Int, key: K, value: V): Array<Any?> {
+     val newBuffer = this.copyOf(this.size + 1)
+     newBuffer.copyInto(newBuffer, nodeIndex + 2, nodeIndex + 1, this.size)
+@@ -60,6 +96,19 @@ private fun <K, V> Array<Any?>.replaceNodeWithEntry(nodeIndex: Int, keyIndex: In
+ }
+ 
+ private fun Array<Any?>.removeEntryAtIndex(keyIndex: Int): Array<Any?> {
++    preconditions { 0 <= keyIndex && keyIndex <= size - ENTRY_SIZE }
++    postconditions<Array<Any?>> {
++        changes()
++        it.size == size - ENTRY_SIZE
++        forAll<Int> { i ->
++            triggers(it[i])
++            (0 <= i && i < keyIndex) implies (it[i] === this@removeEntryAtIndex[i])
++        }
++        forAll<Int> { i ->
++            triggers(it[i])
++            (keyIndex <= i && i < it.size) implies (it[i] === this@removeEntryAtIndex[i + ENTRY_SIZE])
++        }
++    }
+     val newBuffer = arrayOfNulls<Any?>(this.size - ENTRY_SIZE)
+     this.copyInto(newBuffer, endIndex = keyIndex)
+     this.copyInto(newBuffer, keyIndex, startIndex = keyIndex + ENTRY_SIZE, endIndex = this.size)
+@@ -67,6 +116,19 @@ private fun Array<Any?>.removeEntryAtIndex(keyIndex: Int): Array<Any?> {
+ }
+ 
+ private fun Array<Any?>.removeNodeAtIndex(nodeIndex: Int): Array<Any?> {
++    preconditions { 0 <= nodeIndex && nodeIndex <= size - 1 }
++    postconditions<Array<Any?>> {
++        changes()
++        it.size == size - 1
++        forAll<Int> { i ->
++            triggers(it[i])
++            (0 <= i && i < nodeIndex) implies (it[i] === this@removeNodeAtIndex[i])
++        }
++        forAll<Int> { i ->
++            triggers(it[i])
++            (nodeIndex <= i && i < it.size) implies (it[i] === this@removeNodeAtIndex[i + 1])
++        }
++    }
+     val newBuffer = arrayOfNulls<Any?>(this.size - 1)
+     this.copyInto(newBuffer, endIndex = nodeIndex)
+     this.copyInto(newBuffer, nodeIndex, startIndex = nodeIndex + 1, endIndex = this.size)
+@@ -74,6 +136,7 @@ private fun Array<Any?>.removeNodeAtIndex(nodeIndex: Int): Array<Any?> {
+ }
+ 
+ 
++@NeverVerify
+ internal class TrieNode<K, V>(
+     private var dataMap: Int,
+     private var nodeMap: Int,
+diff --git a/core/commonMain/src/implementations/immutableSet/TrieNode.kt b/core/commonMain/src/implementations/immutableSet/TrieNode.kt
+index 610cc18..d3d2cd6 100644
+--- a/core/commonMain/src/implementations/immutableSet/TrieNode.kt
++++ b/core/commonMain/src/implementations/immutableSet/TrieNode.kt
+@@ -5,6 +5,7 @@
+ 
+ package kotlinx.collections.immutable.implementations.immutableSet
+ 
++import org.jetbrains.kotlin.formver.plugin.*
+ import kotlinx.collections.immutable.internal.DeltaCounter
+ import kotlinx.collections.immutable.internal.MutabilityOwnership
+ import kotlinx.collections.immutable.internal.assert
+@@ -25,6 +26,7 @@ internal const val MAX_SHIFT = 30
+  * [shift] must not exceed [MAX_SHIFT]. Kotlin takes `Int` shift counts mod 32, so overrunning it
+  * yields a garbage segment instead of failing.
+  */
++@NeverVerify
+ internal fun indexSegment(index: Int, shift: Int): Int {
+     assert { shift <= MAX_SHIFT }
+     return (index shr shift) and MAX_BRANCHING_FACTOR_MINUS_ONE
+@@ -32,6 +34,20 @@ internal fun indexSegment(index: Int, shift: Int): Int {
+ 
+ 
+ private fun <E> Array<Any?>.addElementAtIndex(index: Int, element: E): Array<Any?> {
++    preconditions { 0 <= index && index <= size && size < Int.MAX_VALUE }
++    postconditions<Array<Any?>> {
++        changes()
++        it.size == size + 1
++        it[index] === element
++        forAll<Int> { i ->
++            triggers(it[i])
++            (0 <= i && i < index) implies (it[i] === this@addElementAtIndex[i])
++        }
++        forAll<Int> { i ->
++            triggers(it[i])
++            (index + 1 <= i && i < it.size) implies (it[i] === this@addElementAtIndex[i - 1])
++        }
++    }
+     val newBuffer = arrayOfNulls<Any?>(this.size + 1)
+     this.copyInto(newBuffer, endIndex = index)
+     this.copyInto(newBuffer, index + 1, index, this.size)
+@@ -40,6 +56,19 @@ private fun <E> Array<Any?>.addElementAtIndex(index: Int, element: E): Array<Any
+ }
+ 
+ private fun Array<Any?>.removeCellAtIndex(cellIndex: Int): Array<Any?> {
++    preconditions { 0 <= cellIndex && cellIndex <= size - 1 }
++    postconditions<Array<Any?>> {
++        changes()
++        it.size == size - 1
++        forAll<Int> { i ->
++            triggers(it[i])
++            (0 <= i && i < cellIndex) implies (it[i] === this@removeCellAtIndex[i])
++        }
++        forAll<Int> { i ->
++            triggers(it[i])
++            (cellIndex <= i && i < it.size) implies (it[i] === this@removeCellAtIndex[i + 1])
++        }
++    }
+     val newBuffer = arrayOfNulls<Any?>(this.size - 1)
+     this.copyInto(newBuffer, endIndex = cellIndex)
+     this.copyInto(newBuffer, cellIndex, cellIndex + 1, this.size)
+@@ -52,6 +81,7 @@ private fun Array<Any?>.removeCellAtIndex(cellIndex: Int): Array<Any?> {
+  *
+  * return number of elements written to [newArray]
+  **/
++@NeverVerify
+ @IgnorableReturnValue
+ private inline fun Array<Any?>.filterTo(
+     newArray: Array<Any?>,
+@@ -73,6 +103,7 @@ private inline fun Array<Any?>.filterTo(
+     return j
+ }
+ 
++@NeverVerify
+ internal class TrieNode<E>(
+     var bitmap: Int,
+     var buffer: Array<Any?>,
+diff --git a/core/commonMain/src/internal/ListImplementation.kt b/core/commonMain/src/internal/ListImplementation.kt
+index 9c07646..156f3c2 100644
+--- a/core/commonMain/src/internal/ListImplementation.kt
++++ b/core/commonMain/src/internal/ListImplementation.kt
+@@ -5,12 +5,17 @@
+ 
+ package kotlinx.collections.immutable.internal
+ 
++import org.jetbrains.kotlin.formver.plugin.*
+ import kotlin.jvm.JvmStatic
+ 
+ internal object ListImplementation {
+ 
+     @JvmStatic
+     internal fun checkElementIndex(index: Int, size: Int) {
++        postconditions<Unit> {
++            changes()
++            0 <= index && index < size
++        }
+         if (index !in 0..<size) {
+             throw IndexOutOfBoundsException("index: $index, size: $size")
+         }
+@@ -18,6 +23,10 @@ internal object ListImplementation {
+ 
+     @JvmStatic
+     internal fun checkPositionIndex(index: Int, size: Int) {
++        postconditions<Unit> {
++            changes()
++            0 <= index && index <= size
++        }
+         if (index !in 0..size) {
+             throw IndexOutOfBoundsException("index: $index, size: $size")
+         }
+@@ -25,6 +34,10 @@ internal object ListImplementation {
+ 
+     @JvmStatic
+     internal fun checkRangeIndexes(fromIndex: Int, toIndex: Int, size: Int) {
++        postconditions<Unit> {
++            changes()
++            0 <= fromIndex && fromIndex <= toIndex && toIndex <= size
++        }
+         if (fromIndex < 0 || toIndex > size) {
+             throw IndexOutOfBoundsException("fromIndex: $fromIndex, toIndex: $toIndex, size: $size")
+         }
+@@ -34,6 +47,7 @@ internal object ListImplementation {
+     }
+ 
+     @JvmStatic
++    @NeverVerify
+     internal fun orderedHashCode(c: Collection<*>): Int {
+         var hashCode = 1
+         for (e in c) {
+@@ -43,6 +57,7 @@ internal object ListImplementation {
+     }
+ 
+     @JvmStatic
++    @NeverVerify
+     internal fun orderedEquals(c: Collection<*>, other: Collection<*>): Boolean {
+         if (c.size != other.size) return false
+ 

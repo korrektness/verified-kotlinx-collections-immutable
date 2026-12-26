@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
-# Reproduces the results in VERIFICATION.md: runs SnaKt on the annotated upstream sources and the removeAll demo on the
-# unannotated ones, then compares both with the recorded outcome. Exits 0 only when everything matches.
-# With --record, rewrites verification/expected/ from this run instead of comparing the full error lists.
+# Run the helper proofs and their controls, then the diagnostic cases and demo.
+# --helpers stops after the proofs and controls. --record updates only diagnostic locations.
 set -euo pipefail
 export LC_ALL=C # stable sort order in the recorded lists
 
@@ -11,6 +10,7 @@ build=verification/core/build
 expected=verification/expected
 record="${1:-}"
 prop() { sed -n "s/^$1=//p" verification/core/gradle.properties; }
+case "$record" in ''|--helpers|--record) ;; *) echo 'Usage: scripts/reproduce.sh [--helpers|--record]' >&2; exit 2 ;; esac
 v051="$(prop upstreamV051)"
 master="$(prop upstreamMaster)"
 failures=0
@@ -19,10 +19,11 @@ check() { # description, actual, expected
 }
 
 z3="${Z3_EXE:-z3}"
-if ! command -v "$z3" >/dev/null || [[ "$("$z3" --version)" != *" 4.8.7 "* ]]; then
-    echo "reproduce.sh: needs Z3 4.8.7 on PATH or in Z3_EXE" >&2; exit 2
+if ! command -v "$z3" >/dev/null || [[ "$("$z3" --version)" != *" 4.16.0 "* ]]; then
+    echo "reproduce.sh: needs Z3 4.16.0 on PATH or in Z3_EXE" >&2; exit 2
 fi
-for commit in "$v051" "$master"; do
+for commit in "$master" "$v051"; do
+    if [[ "$record" == --helpers && "$commit" == "$v051" ]]; then continue; fi
     git cat-file -e "$commit^{commit}" 2>/dev/null ||
         { echo "reproduce.sh: upstream commit $commit is missing; use a full clone, not a shallow one" >&2; exit 2; }
 done
@@ -46,32 +47,45 @@ run_gradle() { # variant, arguments...
     local variant="$1"
     shift
     # The build has its own wrapper because Kotlin 2.5.0 needs a newer Gradle than upstream uses.
+    # Not incremental: compiling only a changed caller of an inline function would skip its verification with a warning.
     # In-process, so that the compiler gets the stack SnaKt needs. The command line wins over ~/.gradle/gradle.properties.
     verification/core/gradlew -p verification/core --no-daemon --console=plain --max-workers=4 -Dmaven.repo.local="$maven_repo" \
-        -Pkotlin.compiler.execution.strategy=in-process \
-        "-Dorg.gradle.jvmargs=-Xmx9g -Xss30m -XX:MaxMetaspaceSize=2g -XX:ActiveProcessorCount=4" \
+        -Pkotlin.compiler.execution.strategy=in-process -Pkotlin.incremental=false \
+        "-Dorg.gradle.jvmargs=-Xmx5g -Xss30m -XX:MaxMetaspaceSize=2g -XX:ActiveProcessorCount=4" \
         -Pvariant="$variant" "$@"
 }
 
-# Compiles a variant with SnaKt. Unproved obligations are compile errors, so the compilation is expected to fail;
-# the errors are written to results/<variant>.errors.txt, and the warnings to results/<variant>.warnings.txt.
-verify() {
+# Require the expected outcome of the compiler as well as the expected diagnostics.
+verify() { # variant, arguments...
     local variant="$1" log="$build/results/$1.log"
+    shift
     echo "== SnaKt on $variant"
-    run_gradle "$variant" -Psnakt compileKotlinJvm >"$log" 2>&1 || true
+    local rc=0
+    run_gradle "$variant" -Psnakt "$@" compileKotlinJvm --rerun >"$log" 2>&1 || rc=$?
+    if grep -Eq 'Verification skipped|did not finish within|Internal (compiler|verification) error' "$log"; then
+        echo "FAIL  incomplete verification; see $log"; exit 1
+    fi
     local kind name
     for kind in e:errors w:warnings; do
         name="$build/results/$variant.${kind#*:}.txt"
         { grep "^${kind%%:*}: file://" "$log" || true; } | sed "s#^.: file://.*/sources/$variant/##" | sort -t: -k1,1 -k2,2n -k3,3n -k4 >"$name"
     done
-    if [[ ! -s "$build/results/$variant.errors.txt" ]] || ! grep -q "Task :compileKotlinJvm FAILED" "$log"; then
+    if [[ "$variant" == helpers ]]; then
+        if ((rc != 0)) || [[ -s "$build/results/$variant.warnings.txt" ]] || ! grep -q 'SnaKt verified 14 declarations;' "$log"; then
+            tail -n 30 "$log"; echo "FAIL  helper verification; see $log"; exit 1
+        fi
+        grep '^  ' "$build/gradle/helpers/formver/compileKotlinJvm/trust-report.txt" | sort -u >"$build/results/helpers.trust.txt"
+        diff -u "$expected/helpers.trust.txt" "$build/results/helpers.trust.txt"
+        return
+    fi
+    if ((rc == 0)) || [[ ! -s "$build/results/$variant.errors.txt" ]] || ! grep -q "Task :compileKotlinJvm FAILED" "$log"; then
         echo "FAIL  $variant: the compilation did not end with SnaKt errors; see $log"
         tail -n 30 "$log"
         exit 1
     fi
-    if [[ "$record" == --record ]]; then
-        mkdir -p "$expected"
-        cp "$build/results/$variant."{errors,warnings}.txt "$expected/"
+    if [[ "$variant" == wrong-helpers ]]; then
+        diff -u verification/controls/helpers.expected.txt "$build/results/$variant.errors.txt"
+        [[ ! -s "$build/results/$variant.warnings.txt" ]] || { echo "FAIL  warnings in $log"; exit 1; }
     fi
 }
 
@@ -80,9 +94,10 @@ demo() {
     sed -n 's/^wrong results: //p' "$build/results/$1.log"
 }
 
-# Prints the source positions in TrieNode.kt where a call breaks its callee's bound on `shift`.
+# Prints the source positions in TrieNode.kt where a call of a single-element operation fails its precondition, which is
+# the bound on `shift` and that `shift` is a multiple of 5. SnaKt's message names the callee, not the clause.
 shift_sites() {
-    { grep '/immutableSet/TrieNode\.kt:.*might not hold\. Assertion intFromRef(boundedplusIntInt(shift, intToRef(5))) <= 30' \
+    { grep -E "/immutableSet/TrieNode\\.kt:.*Could not establish the precondition of '(mutableAdd|mutableRemove|contains)' at this call" \
         "$build/results/$1.errors.txt" || true; } | sed -E 's#^.*TrieNode\.kt:([0-9]+):.*#\1#'
 }
 
@@ -93,15 +108,29 @@ verify_errors() {
     grep -c "^$file:$line:.*Could not establish the assertion" "$build/results/$1.errors.txt" || true
 }
 
+files='**/immutableList/Utils.kt;**/immutableSet/TrieNode.kt;**/immutableMap/TrieNode.kt;**/internal/ListImplementation.kt'
+prepare helpers "$master" helpers.patch
+prepare wrong-helpers "$master" helpers.patch
+git apply --directory="$build/sources/wrong-helpers" verification/controls/helpers.patch
+for variant in helpers wrong-helpers; do
+    verify "$variant" -PoverflowChecks=all "-PverifyOnly=$files"
+done
+echo 'All helper proofs passed and all 12 controls were rejected.'
+if [[ "$record" == --helpers ]]; then exit 0; fi
+
 prepare v0.5.1 "$v051" v0.5.1-specs.patch
 prepare master "$master" master-specs.patch
 prepare master-repaired "$master" master-specs.patch issue-356-repair.patch
 prepare control-294 "$master" master-specs.patch control-294.patch
+prepare set-bounds "$master" master-specs.patch set-bounds.patch
+prepare set-bounds-lawful "$master" master-specs.patch set-bounds.patch set-bounds-lawful.patch
 prepare demo-master "$master"
 prepare demo-repaired "$master" issue-356-repair.patch
-for variant in demo-master demo-repaired; do cp -r verification/demo "$build/sources/$variant/demo"; done
+for variant in demo-master demo-repaired; do cp -R verification/demo "$build/sources/$variant/demo"; done
 
 for variant in v0.5.1 master master-repaired control-294; do verify "$variant"; done
+verify set-bounds "-PverifyOnly=**/immutableSet/TrieNode.kt"
+verify set-bounds-lawful "-PverifyOnly=**/immutableSet/TrieNode.kt"
 echo "== removeAll demo"
 wrong_master="$(demo demo-master)"
 wrong_repaired="$(demo demo-repaired)"
@@ -114,13 +143,23 @@ check "#356: removeAll's assertion unproved on master" "$(verify_errors master)"
 check "#356: removeAll's assertion unproved with the repair" "$(verify_errors master-repaired)" 0
 check "#356 demo: wrong results on master" "$wrong_master" 17292
 check "#356 demo: wrong results with the repair" "$wrong_repaired" 0
-for variant in v0.5.1 master master-repaired control-294; do
-    # A declaration that times out reports none of its unproved obligations, so its other counts would mean nothing.
-    check "$variant: declarations that timed out" "$(grep -c 'did not finish within' "$build/results/$variant.errors.txt" || true)" 0
-    echo "      $variant: $(wc -l <"$build/results/$variant.errors.txt") errors in total"
-    [[ "$record" == --record ]] && continue
+for variant in v0.5.1 master master-repaired control-294 set-bounds set-bounds-lawful; do
+    echo "$variant: $(wc -l <"$build/results/$variant.errors.txt") unproved obligations"
     for kind in errors warnings; do
-        if diff -u "$expected/$variant.$kind.txt" "$build/results/$variant.$kind.txt"; then
+        sites="$build/results/$variant.$kind.sites"
+        # Compare locations, including multiplicity, independently of diagnostic wording.
+        # Report capacity assertions separately from the older diagnostic baseline.
+        builder="core/commonMain/src/implementations/immutableList/PersistentVectorBuilder.kt"
+        awk -v file="$builder" '
+            NR == FNR { if (/verify\(hasNodeLength\(/) capacity[FNR] = 1; next }
+            { split($1, pos, ":") }
+            pos[1] == file && pos[2] in capacity && /Could not establish the assertion/ {
+                print "Unproved node capacity: " $1 > "/dev/stderr"; next
+            }
+            { print $1 }
+        ' "$build/sources/$variant/$builder" "$build/results/$variant.$kind.txt" >"$sites"
+        if [[ "$record" == --record ]]; then cp "$sites" "$expected/$variant.$kind.txt"; continue; fi
+        if diff -u "$expected/$variant.$kind.txt" "$sites"; then
             echo "ok    $variant: $kind match $expected/$variant.$kind.txt"
         else
             echo "FAIL  $variant: $kind differ from $expected/$variant.$kind.txt"; failures=$((failures + 1))

@@ -1,7 +1,18 @@
 apply plugin: "org.jetbrains.kotlin.formver"
 
+// -PverifyOnly=GLOB limits a run to the matching files. Several globs are separated by ';': a comma would end the
+// plugin option that carries them.
+def selected = providers.gradleProperty("verifyOnly").getOrNull()
+// -PoverflowChecks=all makes every executable Int and Long operation prove that it does not overflow.
+def overflow = providers.gradleProperty("overflowChecks").getOrNull()
+
 formver {
-    verifyOnly("**/immutableList/PersistentVectorBuilder.kt", "**/immutableSet/TrieNode.kt")
+    if (overflow != null) overflowChecks(overflow)
+    if (selected != null) verifyOnly(selected.split(";"))
+    // Utils.kt is selected so that the contracts of its helpers are checked rather than assumed.
+    else verifyOnly("**/immutableList/PersistentVectorBuilder.kt", "**/immutableList/Utils.kt", "**/immutableSet/TrieNode.kt")
     // Two workers, the default, intermittently ran into the time limit on declarations that take about 10 seconds.
     verificationWorkers(1)
+    // The bulk set operations exceed the default 300 seconds.
+    verificationTimeout(3600)
 }

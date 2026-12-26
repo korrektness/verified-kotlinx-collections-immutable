@@ -1,5 +1,5 @@
 diff --git a/core/commonMain/src/implementations/immutableList/PersistentVectorBuilder.kt b/core/commonMain/src/implementations/immutableList/PersistentVectorBuilder.kt
-index 15df6dd..d4b5a53 100644
+index 15df6dd..2b4290b 100644
 --- a/core/commonMain/src/implementations/immutableList/PersistentVectorBuilder.kt
 +++ b/core/commonMain/src/implementations/immutableList/PersistentVectorBuilder.kt
 @@ -5,6 +5,7 @@
@@ -10,7 +10,566 @@ index 15df6dd..d4b5a53 100644
  import kotlinx.collections.immutable.PersistentList
  import kotlinx.collections.immutable.internal.ListImplementation.checkElementIndex
  import kotlinx.collections.immutable.internal.ListImplementation.checkPositionIndex
-@@ -737,6 +738,7 @@ internal class PersistentVectorBuilder<E>(
+@@ -23,6 +24,10 @@ internal class PersistentVectorBuilder<E>(
+ 
+     internal var root = vectorRoot
+         private set(value) {
++            postconditions<Unit> {
++                root === value && tail === old(tail)
++                size == old(size) && rootShift == old(rootShift)
++            }
+             if (value !== field) {
+                 builtVector = null
+                 field = value
+@@ -31,6 +36,10 @@ internal class PersistentVectorBuilder<E>(
+ 
+     internal var tail = vectorTail
+         private set(value) {
++            postconditions<Unit> {
++                tail === value && root === old(root)
++                size == old(size) && rootShift == old(rootShift)
++            }
+             if (value !== field) {
+                 builtVector = null
+                 field = value
+@@ -51,6 +60,7 @@ internal class PersistentVectorBuilder<E>(
+                 if (tail.isEmpty()) {
+                     persistentVectorOf()
+                 } else {
++                    verify(isWellFormed())
+                     SmallPersistentVector(tail.copyOf(size))
+                 }
+             } else {
+@@ -61,7 +71,43 @@ internal class PersistentVectorBuilder<E>(
+         }
+     }
+ 
++    @Pure
++    private fun isValidShift(shift: Int): Boolean = shift >= 0 && shift <= 30 && shift % LOG_MAX_BUFFER_SIZE == 0
++
++    /** The number of elements in [tail], for contracts. */
++    @Pure
++    private fun tailLength(): Int = if (size <= MAX_BUFFER_SIZE) size else size - rootSize(size)
++
++    /**
++     * Public entry points check the representation with `verify`.
++     * Private helpers can require it from their callers.
++     */
++    @Pure
++    private fun isWellFormed(): Boolean =
++        size >= 0 && isValidShift(rootShift) && tailLength() <= tail.size &&
++            (root != null) == (size > MAX_BUFFER_SIZE) &&
++            (size <= MAX_BUFFER_SIZE || tail.size >= MAX_BUFFER_SIZE) &&
++            (size <= MAX_BUFFER_SIZE || (rootSize(size) shr LOG_MAX_BUFFER_SIZE) <= (1 shl rootShift))
++
++    /** Check the capacity of an array read from the trie before using it as a node or full leaf. */
++    @Pure
++    private fun hasNodeLength(node: Any?): Boolean {
++        postconditions<Boolean> {
++            it == (node !is Array<*> || node.size >= MAX_BUFFER_SIZE)
++        }
++        return node !is Array<*> || node.size >= MAX_BUFFER_SIZE
++    }
++
++    /** Number of elements stored outside the tail. */
++
+     private fun rootSize(): Int {
++        postconditions<Int> {
++            it >= 0
++            (size <= MAX_BUFFER_SIZE) implies (it == 0)
++            (size > MAX_BUFFER_SIZE) implies (it % MAX_BUFFER_SIZE == 0 && it <= size - 1 && it >= size - MAX_BUFFER_SIZE)
++            size == old(size) && rootShift == old(rootShift)
++            root === old(root) && tail === old(tail)
++        }
+         if (size <= MAX_BUFFER_SIZE) {
+             return 0
+         }
+@@ -69,6 +115,15 @@ internal class PersistentVectorBuilder<E>(
+     }
+ 
+     private fun tailSize(size: Int): Int {
++        postconditions<Int> {
++            it <= MAX_BUFFER_SIZE && it <= size
++            (size >= 0) implies (it >= 0)
++            (size > 0) implies (it > 0)
++            (size - it) % MAX_BUFFER_SIZE == 0
++            it == (if (size <= MAX_BUFFER_SIZE) size else size - rootSize(size))
++            this.size == old(this.size) && rootShift == old(rootShift)
++            root === old(root) && tail === old(tail)
++        }
+         if (size <= MAX_BUFFER_SIZE) {
+             return size
+         }
+@@ -76,10 +131,24 @@ internal class PersistentVectorBuilder<E>(
+     }
+ 
+     private fun tailSize(): Int {
++        postconditions<Int> {
++            it <= MAX_BUFFER_SIZE && it <= size
++            (size >= 0) implies (it >= 0)
++            (size > 0) implies (it > 0)
++            (size - it) % MAX_BUFFER_SIZE == 0
++            it == tailLength()
++            size == old(size) && rootShift == old(rootShift)
++            root === old(root) && tail === old(tail)
++        }
+         return tailSize(size)
+     }
+ 
+     private fun isMutable(buffer: Array<Any?>): Boolean {
++        postconditions<Boolean> {
++            it implies (buffer.size == MUTABLE_BUFFER_SIZE)
++            size == old(size) && rootShift == old(rootShift)
++            root === old(root) && tail === old(tail)
++        }
+         return buffer.size == MUTABLE_BUFFER_SIZE && buffer[MUTABLE_BUFFER_SIZE - 1] === ownership
+     }
+ 
+@@ -87,6 +156,11 @@ internal class PersistentVectorBuilder<E>(
+      * Checks if [buffer] is mutable and returns it or its mutable copy.
+      */
+     private fun makeMutable(buffer: Array<Any?>?): Array<Any?> {
++        postconditions<Array<Any?>> {
++            it.size == MUTABLE_BUFFER_SIZE
++            size == old(size) && rootShift == old(rootShift)
++            root === old(root) && tail === old(tail)
++        }
+         if (buffer == null) {
+             return mutableBuffer()
+         }
+@@ -97,6 +171,12 @@ internal class PersistentVectorBuilder<E>(
+     }
+ 
+     private fun makeMutableShiftingRight(buffer: Array<Any?>, distance: Int): Array<Any?> {
++        preconditions { 0 <= distance && distance <= MAX_BUFFER_SIZE && buffer.size >= MAX_BUFFER_SIZE - distance }
++        postconditions<Array<Any?>> {
++            it.size == MUTABLE_BUFFER_SIZE
++            size == old(size) && rootShift == old(rootShift)
++            root === old(root) && tail === old(tail)
++        }
+         if (isMutable(buffer)) {
+             return buffer.copyInto(buffer, distance, 0, MAX_BUFFER_SIZE - distance)
+         }
+@@ -104,6 +184,11 @@ internal class PersistentVectorBuilder<E>(
+     }
+ 
+     private fun mutableBufferWith(element: Any?): Array<Any?> {
++        postconditions<Array<Any?>> {
++            it.size == MUTABLE_BUFFER_SIZE
++            size == old(size) && rootShift == old(rootShift)
++            root === old(root) && tail === old(tail)
++        }
+         val buffer = arrayOfNulls<Any?>(MUTABLE_BUFFER_SIZE)
+         buffer[0] = element
+         buffer[MUTABLE_BUFFER_SIZE - 1] = ownership
+@@ -111,13 +196,20 @@ internal class PersistentVectorBuilder<E>(
+     }
+ 
+     private fun mutableBuffer(): Array<Any?> {
++        postconditions<Array<Any?>> {
++            it.size == MUTABLE_BUFFER_SIZE
++            size == old(size) && rootShift == old(rootShift)
++            root === old(root) && tail === old(tail)
++        }
+         val buffer = arrayOfNulls<Any?>(MUTABLE_BUFFER_SIZE)
+         buffer[MUTABLE_BUFFER_SIZE - 1] = ownership
+         return buffer
+     }
+ 
+     override fun add(element: E): Boolean {
++        postconditions<Boolean> { isWellFormed() }
+         modCount += 1
++        verify(isWellFormed() && size < Int.MAX_VALUE)
+ 
+         val tailSize = tailSize()
+         if (tailSize < MAX_BUFFER_SIZE) {
+@@ -132,6 +224,20 @@ internal class PersistentVectorBuilder<E>(
+         return true
+     }
+ 
++    @SpecOf("pushFilledTail")
++    private fun pushFilledTailSpec(root: Array<Any?>?, filledTail: Array<Any?>, newTail: Array<Any?>) {
++        preconditions {
++            isWellFormed()
++            size >= MAX_BUFFER_SIZE && size < Int.MAX_VALUE && size % MAX_BUFFER_SIZE == 0
++            (root != null) == (size > MAX_BUFFER_SIZE)
++            newTail.size >= MAX_BUFFER_SIZE
++        }
++        postconditions<Unit> {
++            isWellFormed()
++            size == old(size) + 1
++        }
++    }
++
+     /**
+      * Appends the specified entirely filled [tail] as a leaf buffer to the next free position in the [root] trie.
+      */
+@@ -162,6 +268,12 @@ internal class PersistentVectorBuilder<E>(
+      * The trie must not be filled entirely.
+      */
+     private fun pushTail(root: Array<Any?>?, tail: Array<Any?>, shift: Int): Array<Any?> {
++        preconditions { isValidShift(shift) && shift >= LOG_MAX_BUFFER_SIZE }
++        postconditions<Array<Any?>> {
++            it.size == MUTABLE_BUFFER_SIZE
++            size == old(size) && rootShift == old(rootShift)
++            this.root === old(this.root) && this.tail === old(this.tail)
++        }
+         val index = indexSegment(size - 1, shift)
+         val mutableRoot = makeMutable(root)
+ 
+@@ -180,6 +292,7 @@ internal class PersistentVectorBuilder<E>(
+         }
+ 
+         modCount++
++        verify(isWellFormed())
+ 
+         val tailSize = tailSize()
+         val elementsIterator = elements.iterator()
+@@ -190,6 +303,7 @@ internal class PersistentVectorBuilder<E>(
+             size += elements.size
+         } else {
+             val buffersSize = (elements.size + tailSize - 1) / MAX_BUFFER_SIZE
++            verify(buffersSize >= 1)
+             val buffers = arrayOfNulls<Array<Any?>?>(buffersSize)
+ 
+             // fill remained space of tail
+@@ -212,8 +326,11 @@ internal class PersistentVectorBuilder<E>(
+ 
+     @IgnorableReturnValue
+     private fun copyToBuffer(buffer: Array<Any?>, bufferIndex: Int, sourceIterator: Iterator<Any?>): Array<Any?> {
++        preconditions { bufferIndex >= 0 && buffer.size >= MAX_BUFFER_SIZE }
++        postconditions<Array<Any?>> { it === buffer }
+         var index = bufferIndex
+         while (index < MAX_BUFFER_SIZE && sourceIterator.hasNext()) {
++            loopInvariants { index >= bufferIndex }
+             buffer[index++] = sourceIterator.next()
+         }
+         return buffer
+@@ -268,6 +385,8 @@ internal class PersistentVectorBuilder<E>(
+         shift: Int,
+         buffersIterator: Iterator<Array<Any?>>
+     ): Array<Any?> {
++        preconditions { isValidShift(shift) }
++        postconditions<Array<Any?>> { (shift > 0) implies (it.size == MUTABLE_BUFFER_SIZE) }
+         check(buffersIterator.hasNext())
+         check(shift >= 0)
+ 
+@@ -283,6 +402,7 @@ internal class PersistentVectorBuilder<E>(
+             pushBuffers(mutableRoot[index] as Array<Any?>?, rootSize, shift - LOG_MAX_BUFFER_SIZE, buffersIterator)
+ 
+         while (++index < MAX_BUFFER_SIZE && buffersIterator.hasNext()) {
++            loopInvariants { index >= 0 && index < MAX_BUFFER_SIZE }
+             @Suppress("UNCHECKED_CAST")
+             mutableRoot[index] =
+                 pushBuffers(mutableRoot[index] as Array<Any?>?, 0, shift - LOG_MAX_BUFFER_SIZE, buffersIterator)
+@@ -291,6 +411,7 @@ internal class PersistentVectorBuilder<E>(
+     }
+ 
+     override fun add(index: Int, element: E) {
++        postconditions<Unit> { isWellFormed() }
+         checkPositionIndex(index, size)
+ 
+         if (index == size) {
+@@ -299,6 +420,7 @@ internal class PersistentVectorBuilder<E>(
+         }
+ 
+         modCount += 1
++        verify(isWellFormed() && 0 <= index && index < size && size < Int.MAX_VALUE)
+ 
+         val rootSize = rootSize()
+         if (index >= rootSize) {
+@@ -307,12 +429,24 @@ internal class PersistentVectorBuilder<E>(
+         }
+ 
+         val elementCarry = ObjectRef(null)
++        verify(isWellFormed() && 0 <= index && index < size && index < rootSize && size - rootSize == tailLength() && size < Int.MAX_VALUE)
++        verify(hasNodeLength(root))
+         val newRest = insertIntoRoot(root!!, rootShift, index, element, elementCarry)
+         @Suppress("UNCHECKED_CAST")
+         insertIntoTail(newRest, 0, elementCarry.value as E)
+     }
+ 
+     private fun insertIntoTail(root: Array<Any?>?, index: Int, element: E) {
++        preconditions {
++            isWellFormed()
++            size >= 1 && size < Int.MAX_VALUE
++            0 <= index && index <= tailLength() && index < MAX_BUFFER_SIZE
++            (root != null) == (size > MAX_BUFFER_SIZE)
++        }
++        postconditions<Unit> {
++            isWellFormed()
++            size == old(size) + 1
++        }
+         val tailSize = tailSize()
+         val mutableTail = makeMutable(tail)
+         if (tailSize < MAX_BUFFER_SIZE) {
+@@ -342,6 +476,12 @@ internal class PersistentVectorBuilder<E>(
+         element: Any?,
+         elementCarry: ObjectRef
+     ): Array<Any?> {
++        preconditions { isValidShift(shift) && root.size >= MAX_BUFFER_SIZE }
++        postconditions<Array<Any?>> {
++            it.size == MUTABLE_BUFFER_SIZE
++            size == old(size) && rootShift == old(rootShift)
++            this.root === old(this.root) && this.tail === old(this.tail)
++        }
+         val bufferIndex = indexSegment(index, shift)
+ 
+         if (shift == 0) {
+@@ -354,12 +494,18 @@ internal class PersistentVectorBuilder<E>(
+         val mutableRoot = makeMutable(root)
+         val lowerLevelShift = shift - LOG_MAX_BUFFER_SIZE
+ 
++        verify(hasNodeLength(mutableRoot[bufferIndex]))
+         @Suppress("UNCHECKED_CAST")
+         mutableRoot[bufferIndex] =
+             insertIntoRoot(mutableRoot[bufferIndex] as Array<Any?>, lowerLevelShift, index, element, elementCarry)
+ 
+         for (i in bufferIndex + 1..<MAX_BUFFER_SIZE) {
++            loopInvariants {
++                size == old(size) && rootShift == old(rootShift)
++                this.root === old(this.root) && this.tail === old(this.tail)
++            }
+             if (mutableRoot[i] == null) break
++            verify(hasNodeLength(mutableRoot[i]))
+             @Suppress("UNCHECKED_CAST")
+             mutableRoot[i] =
+                 insertIntoRoot(mutableRoot[i] as Array<Any?>, lowerLevelShift, 0, elementCarry.value, elementCarry)
+@@ -379,6 +525,7 @@ internal class PersistentVectorBuilder<E>(
+         }
+ 
+         modCount++
++        verify(isWellFormed() && 0 <= index && index < size)
+ 
+         val unaffectedElementsCount = (index shr LOG_MAX_BUFFER_SIZE) shl LOG_MAX_BUFFER_SIZE
+         val buffersSize = (size - unaffectedElementsCount + elements.size - 1) / MAX_BUFFER_SIZE
+@@ -399,10 +546,12 @@ internal class PersistentVectorBuilder<E>(
+             return true
+         }
+ 
++        verify(buffersSize >= 1)
+         val buffers = arrayOfNulls<Array<Any?>?>(buffersSize)
+ 
+         val tailSize = tailSize()
+         val newTailSize = tailSize(size + elements.size)
++        verify(isWellFormed() && 0 <= index && index < size && tailSize == tailLength() && newTailSize >= 1)
+ 
+         val newTail: Array<Any?>
+         when {
+@@ -452,6 +601,10 @@ internal class PersistentVectorBuilder<E>(
+         nullBuffers: Int,
+         nextBuffer: Array<Any?>
+     ) {
++        preconditions {
++            nullBuffers <= buffers.size && nextBuffer.size >= MAX_BUFFER_SIZE
++            0 <= rightShift && rightShift <= MAX_BUFFER_SIZE
++        }
+         checkNotNull(root)
+ 
+         val startLeafIndex = index shr LOG_MAX_BUFFER_SIZE
+@@ -461,6 +614,7 @@ internal class PersistentVectorBuilder<E>(
+         val newNullBuffers = nullBuffers - (lastLeafIndex - startLeafIndex)
+         val newNextBuffer = if (newNullBuffers < nullBuffers) buffers[newNullBuffers]!! else nextBuffer
+ 
++        verify(hasNodeLength(startLeaf) && hasNodeLength(newNextBuffer))
+         splitToBuffers(elements, index, startLeaf, MAX_BUFFER_SIZE, buffers, newNullBuffers, newNextBuffer)
+     }
+ 
+@@ -480,6 +634,10 @@ internal class PersistentVectorBuilder<E>(
+         nullBuffers: Int,
+         nextBuffer: Array<Any?>
+     ): Array<Any?> {
++        preconditions {
++            nullBuffers <= buffers.size && nextBuffer.size >= MAX_BUFFER_SIZE
++            0 <= rightShift && rightShift <= MAX_BUFFER_SIZE
++        }
+         checkNotNull(root)
+ 
+         val leafCount = rootSize() shr LOG_MAX_BUFFER_SIZE
+@@ -489,7 +647,9 @@ internal class PersistentVectorBuilder<E>(
+         var buffer = nextBuffer
+ 
+         while (leafBufferIterator.previousIndex() != startLeafIndex) {
++            loopInvariants { bufferIndex <= buffers.size && buffer.size >= MAX_BUFFER_SIZE }
+             val currentBuffer = leafBufferIterator.previous()
++            verify(hasNodeLength(currentBuffer))
+ 
+             currentBuffer.copyInto(buffer, 0, MAX_BUFFER_SIZE - rightShift, MAX_BUFFER_SIZE)
+             buffer = makeMutableShiftingRight(currentBuffer, rightShift)
+@@ -513,6 +673,11 @@ internal class PersistentVectorBuilder<E>(
+         nullBuffers: Int,
+         nextBuffer: Array<Any?>
+     ) {
++        preconditions {
++            nullBuffers <= buffers.size && nextBuffer.size >= MAX_BUFFER_SIZE
++            (index and MAX_BUFFER_SIZE_MINUS_ONE) <= startBufferSize
++            startBufferSize <= MAX_BUFFER_SIZE && startBufferSize <= startBuffer.size
++        }
+         check(nullBuffers >= 1)
+ 
+         val firstBuffer = makeMutable(startBuffer)
+@@ -557,18 +722,24 @@ internal class PersistentVectorBuilder<E>(
+     override fun get(index: Int): E {
+         checkElementIndex(index, size)
+ 
++        verify(isWellFormed() && 0 <= index && index < size)
+         val buffer = bufferFor(index)
+         @Suppress("UNCHECKED_CAST")
+         return buffer[index and MAX_BUFFER_SIZE_MINUS_ONE] as E
+     }
+ 
+     private fun bufferFor(index: Int): Array<Any?> {
++        preconditions { isWellFormed() && 0 <= index && index < size }
++        postconditions<Array<Any?>> { (index and MAX_BUFFER_SIZE_MINUS_ONE) < it.size }
+         if (rootSize() <= index) {
+             return tail
+         }
+         var buffer = root!!
+         var shift = rootShift
++        verify(hasNodeLength(buffer))
+         while (shift > 0) {
++            loopInvariants { isValidShift(shift) && buffer.size >= MAX_BUFFER_SIZE }
++            verify(hasNodeLength(buffer[indexSegment(index, shift)]))
+             @Suppress("UNCHECKED_CAST")
+             buffer = buffer[indexSegment(index, shift)] as Array<Any?>
+             shift -= LOG_MAX_BUFFER_SIZE
+@@ -577,9 +748,11 @@ internal class PersistentVectorBuilder<E>(
+     }
+ 
+     override fun removeAt(index: Int): E {
++        postconditions<E> { isWellFormed() }
+         checkElementIndex(index, size)
+ 
+         modCount += 1
++        verify(isWellFormed() && 0 <= index && index < size)
+ 
+         val rootSize = rootSize()
+         if (index >= rootSize) {
+@@ -587,6 +760,8 @@ internal class PersistentVectorBuilder<E>(
+             return removeFromTailAt(root, rootSize, rootShift, index - rootSize) as E
+         }
+         val elementCarry = ObjectRef(tail[0])
++        verify(isWellFormed() && 0 <= index && index < size && index < rootSize && size - rootSize == tailLength())
++        verify(hasNodeLength(root))
+         val newRoot = removeFromRootAt(root!!, rootShift, index, elementCarry)
+         removeFromTailAt(newRoot, rootSize, rootShift, 0)
+         @Suppress("UNCHECKED_CAST")
+@@ -595,8 +770,19 @@ internal class PersistentVectorBuilder<E>(
+ 
+     @IgnorableReturnValue
+     private fun removeFromTailAt(root: Array<Any?>?, rootSize: Int, shift: Int, index: Int): Any? {
++        preconditions {
++            isWellFormed() && shift == rootShift
++            0 <= rootSize && rootSize <= size && size - rootSize == tailLength()
++            0 <= index && index < tailLength()
++            (root != null) == (size > MAX_BUFFER_SIZE)
++        }
++        postconditions<Any?> {
++            isWellFormed()
++            size == old(size) - 1
++        }
+         val tailSize = size - rootSize
+         assert { index < tailSize }
++        verify(isWellFormed() && size == rootSize + tailSize && tailSize == tailLength() && shift == rootShift)
+ 
+         val removedElement: Any?
+         if (tailSize == 1) {
+@@ -622,6 +808,12 @@ internal class PersistentVectorBuilder<E>(
+      * [tailCarry] on output contains the first element of this trie.
+      */
+     private fun removeFromRootAt(root: Array<Any?>, shift: Int, index: Int, tailCarry: ObjectRef): Array<Any?> {
++        preconditions { isValidShift(shift) && root.size >= MAX_BUFFER_SIZE }
++        postconditions<Array<Any?>> {
++            it.size == MUTABLE_BUFFER_SIZE
++            size == old(size) && rootShift == old(rootShift)
++            this.root === old(this.root) && this.tail === old(this.tail)
++        }
+         val bufferIndex = indexSegment(index, shift)
+ 
+         if (shift == 0) {
+@@ -641,9 +833,15 @@ internal class PersistentVectorBuilder<E>(
+         val lowerLevelShift = shift - LOG_MAX_BUFFER_SIZE
+ 
+         for (i in bufferLastIndex downTo bufferIndex + 1) {
++            loopInvariants {
++                size == old(size) && rootShift == old(rootShift)
++                this.root === old(this.root) && this.tail === old(this.tail)
++            }
++            verify(hasNodeLength(mutableRoot[i]))
+             @Suppress("UNCHECKED_CAST")
+             mutableRoot[i] = removeFromRootAt(mutableRoot[i] as Array<Any?>, lowerLevelShift, 0, tailCarry)
+         }
++        verify(hasNodeLength(mutableRoot[bufferIndex]))
+         @Suppress("UNCHECKED_CAST")
+         mutableRoot[bufferIndex] =
+             removeFromRootAt(mutableRoot[bufferIndex] as Array<Any?>, lowerLevelShift, index, tailCarry)
+@@ -659,7 +857,18 @@ internal class PersistentVectorBuilder<E>(
+      * Requires the trie to contain at least one leaf buffer.
+      */
+     private fun pullLastBufferFromRoot(root: Array<Any?>?, rootSize: Int, shift: Int) {
++        preconditions {
++            isValidShift(shift)
++            rootSize >= 0 && rootSize % MAX_BUFFER_SIZE == 0
++            (root != null) == (rootSize > 0)
++            (shift == 0) implies (rootSize <= MAX_BUFFER_SIZE)
++        }
++        postconditions<Unit> {
++            isWellFormed()
++            size == rootSize
++        }
+         if (shift == 0) {
++            verify(hasNodeLength(root))
+             this.root = null
+             this.tail = root ?: emptyArray()
+             this.size = rootSize
+@@ -667,8 +876,10 @@ internal class PersistentVectorBuilder<E>(
+             return
+         }
+ 
++        verify(hasNodeLength(root))
+         val tailCarry = ObjectRef(null)
+         val newRoot = pullLastBuffer(root!!, shift, rootSize, tailCarry)!!
++        verify(hasNodeLength(tailCarry.value))
+         @Suppress("UNCHECKED_CAST")
+         this.tail = tailCarry.value as Array<Any?>
+         this.size = rootSize
+@@ -691,12 +902,19 @@ internal class PersistentVectorBuilder<E>(
+      * [tailCarry] on output contains the extracted leaf buffer.
+      */
+     private fun pullLastBuffer(root: Array<Any?>, shift: Int, rootSize: Int, tailCarry: ObjectRef): Array<Any?>? {
++        preconditions { isValidShift(shift) && root.size >= MAX_BUFFER_SIZE && shift >= LOG_MAX_BUFFER_SIZE }
++        postconditions<Array<Any?>?> {
++            (it != null) implies (it!!.size == MUTABLE_BUFFER_SIZE)
++            size == old(size) && rootShift == old(rootShift)
++            this.root === old(this.root) && this.tail === old(this.tail)
++        }
+         val bufferIndex = indexSegment(rootSize - 1, shift)
+ 
+         val newBufferAtIndex = if (shift == LOG_MAX_BUFFER_SIZE) {
+             tailCarry.value = root[bufferIndex]
+             null
+         } else {
++            verify(hasNodeLength(root[bufferIndex]))
+             @Suppress("UNCHECKED_CAST")
+             pullLastBuffer(root[bufferIndex] as Array<Any?>, shift - LOG_MAX_BUFFER_SIZE, rootSize, tailCarry)
+         }
+@@ -716,6 +934,7 @@ internal class PersistentVectorBuilder<E>(
+ 
+     @IgnorableReturnValue
+     fun removeAllWithPredicate(predicate: (E) -> Boolean): Boolean {
++        verify(isWellFormed())
+         val anyRemoved = removeAll(predicate)
+         if (anyRemoved) {
+             modCount++
+@@ -725,6 +944,7 @@ internal class PersistentVectorBuilder<E>(
+ 
+     // Does not update `modCount`.
+     private fun removeAll(predicate: (E) -> Boolean): Boolean {
++        preconditions { isWellFormed() }
+         val tailSize = tailSize()
+         val bufferRef = ObjectRef(null)
+ 
+@@ -737,6 +957,7 @@ internal class PersistentVectorBuilder<E>(
  
          // skip unaffected leaves
          while (bufferSize == MAX_BUFFER_SIZE && leafIterator.hasNext()) {
@@ -18,15 +577,34 @@ index 15df6dd..d4b5a53 100644
              bufferSize = removeAll(predicate, leafIterator.next(), MAX_BUFFER_SIZE, bufferRef)
          }
  
-@@ -758,6 +760,7 @@ internal class PersistentVectorBuilder<E>(
+@@ -746,6 +967,10 @@ internal class PersistentVectorBuilder<E>(
+             val newTailSize = removeAllFromTail(predicate, tailSize, bufferRef)
+             if (newTailSize == 0) {
+                 // all elements of the tail was removed, pull the last leaf from the root to make it the tail
++                verify(
++                    root != null && size > 0 && size % MAX_BUFFER_SIZE == 0 && isValidShift(rootShift) &&
++                        (rootShift > 0 || size <= MAX_BUFFER_SIZE)
++                )
+                 pullLastBufferFromRoot(root, size, rootShift)
+             }
+             return newTailSize != tailSize
+@@ -758,7 +983,9 @@ internal class PersistentVectorBuilder<E>(
          val recyclableBuffers = mutableListOf<Array<Any?>>()
  
          while (leafIterator.hasNext()) {
 +            loopInvariants { bufferSize >= 0 && bufferSize <= MAX_BUFFER_SIZE }
              val leaf = leafIterator.next()
++            verify(hasNodeLength(leaf))
              bufferSize =
                  recyclableRemoveAll(predicate, leaf, MAX_BUFFER_SIZE, bufferSize, bufferRef, recyclableBuffers, buffers)
-@@ -783,6 +786,7 @@ internal class PersistentVectorBuilder<E>(
+         }
+@@ -779,10 +1006,13 @@ internal class PersistentVectorBuilder<E>(
+         }
+         val newRootSize = unaffectedElementsCount + (buffers.size shl LOG_MAX_BUFFER_SIZE)
+ 
++        verify(newRootSize >= 0 && isValidShift(rootShift))
++        verify(hasNodeLength(newRoot))
+         root = retainFirst(newRoot, newRootSize)
          tail = newTail
          size = newRootSize + newTailSize
  
@@ -34,12 +612,62 @@ index 15df6dd..d4b5a53 100644
          return true
      }
  
-@@ -885,12 +889,18 @@ internal class PersistentVectorBuilder<E>(
+@@ -792,6 +1022,7 @@ internal class PersistentVectorBuilder<E>(
+      * If the height of the root is bigger than needed to store [size] elements, it's decreased.
+      */
+     private fun retainFirst(root: Array<Any?>, size: Int): Array<Any?>? {
++        preconditions { size >= 0 && isValidShift(rootShift) && root.size >= MAX_BUFFER_SIZE }
+         check(size and MAX_BUFFER_SIZE_MINUS_ONE == 0)
+ 
+         if (size == 0) {
+@@ -802,6 +1033,8 @@ internal class PersistentVectorBuilder<E>(
+         val lastIndex = size - 1
+         var newRoot = root
+         while (lastIndex shr rootShift == 0) {
++            loopInvariants { isValidShift(rootShift) && newRoot.size >= MAX_BUFFER_SIZE }
++            verify(hasNodeLength(newRoot[0]))
+             rootShift -= LOG_MAX_BUFFER_SIZE
+             @Suppress("UNCHECKED_CAST")
+             newRoot = newRoot[0] as Array<Any?>
+@@ -815,6 +1048,12 @@ internal class PersistentVectorBuilder<E>(
+      * Used to prevent memory leaks after reusing nodes.
+      */
+     private fun nullifyAfter(root: Array<Any?>, index: Int, shift: Int): Array<Any?> {
++        preconditions { isValidShift(shift) && root.size >= MAX_BUFFER_SIZE }
++        postconditions<Array<Any?>> {
++            it.size >= MAX_BUFFER_SIZE
++            size == old(size) && rootShift == old(rootShift)
++            this.root === old(this.root) && this.tail === old(this.tail)
++        }
+         check(shift >= 0)
+ 
+         if (shift == 0) {
+@@ -825,6 +1064,7 @@ internal class PersistentVectorBuilder<E>(
+ 
+         val lastIndex = indexSegment(index, shift)
+ 
++        verify(hasNodeLength(root[lastIndex]))
+         @Suppress("UNCHECKED_CAST")
+         val newChild = nullifyAfter(root[lastIndex] as Array<Any?>, index, shift - LOG_MAX_BUFFER_SIZE)
+ 
+@@ -853,6 +1093,7 @@ internal class PersistentVectorBuilder<E>(
+      * Returns the filled size of the buffer stored in the [bufferRef].
+      */
+     private fun removeAllFromTail(predicate: (E) -> Boolean, tailSize: Int, bufferRef: ObjectRef): Int {
++        preconditions { 0 <= tailSize && tailSize <= MAX_BUFFER_SIZE && tailSize <= tail.size }
+         val newTailSize = removeAll(predicate, tail, tailSize, bufferRef)
+ 
+         if (newTailSize == tailSize) {
+@@ -885,12 +1126,23 @@ internal class PersistentVectorBuilder<E>(
          bufferSize: Int,
          bufferRef: ObjectRef
      ): Int {
-+        preconditions { bufferSize >= 0 }
-+        postconditions<Int> { it >= 0 && it <= bufferSize }
++        preconditions { bufferSize >= 0 && bufferSize <= MAX_BUFFER_SIZE && bufferSize <= buffer.size }
++        postconditions<Int> {
++            it >= 0 && it <= bufferSize
++            (it == bufferSize) implies (bufferRef.value === buffer)
++            bufferRef.value is Array<*> && (bufferRef.value as Array<*>).size >= bufferSize
++        }
          var newBuffer = buffer
          var newBufferSize = bufferSize
  
@@ -48,28 +676,92 @@ index 15df6dd..d4b5a53 100644
          for (index in 0..<bufferSize) {
 +            loopInvariants {
 +                newBufferSize >= 0 && newBufferSize <= bufferSize
-+                anyRemoved implies (newBufferSize <= index)
++                anyRemoved implies (newBufferSize < index && newBuffer.size == MUTABLE_BUFFER_SIZE)
++                !anyRemoved implies (newBuffer === buffer && newBufferSize == bufferSize)
 +            }
              @Suppress("UNCHECKED_CAST")
              val element = buffer[index] as E
  
-@@ -930,6 +940,8 @@ internal class PersistentVectorBuilder<E>(
+@@ -930,6 +1182,11 @@ internal class PersistentVectorBuilder<E>(
          recyclableBuffers: MutableList<Array<Any?>>,
          buffers: MutableList<Array<Any?>>
      ): Int {
-+        preconditions { bufferSize >= 0 && toBufferSize >= 0 && toBufferSize <= MAX_BUFFER_SIZE }
-+        postconditions<Int> { it >= 0 && it <= MAX_BUFFER_SIZE }
++        preconditions { bufferSize >= 0 && bufferSize <= buffer.size && toBufferSize >= 0 && toBufferSize <= MAX_BUFFER_SIZE }
++        postconditions<Int> {
++            it >= 0 && it <= MAX_BUFFER_SIZE
++            (toBufferSize > 0) implies (it > 0)
++        }
          if (isMutable(buffer)) {
              recyclableBuffers.add(buffer)
          }
-@@ -941,6 +953,7 @@ internal class PersistentVectorBuilder<E>(
+@@ -941,6 +1198,10 @@ internal class PersistentVectorBuilder<E>(
          var newToBufferSize = toBufferSize
  
          for (index in 0..<bufferSize) {
-+            loopInvariants { newToBufferSize >= 0 && newToBufferSize <= MAX_BUFFER_SIZE }
++            loopInvariants {
++                newToBufferSize >= 0 && newToBufferSize <= MAX_BUFFER_SIZE
++                (toBufferSize > 0) implies (newToBufferSize > 0)
++            }
              @Suppress("UNCHECKED_CAST")
              val element = buffer[index] as E
  
+@@ -970,6 +1231,7 @@ internal class PersistentVectorBuilder<E>(
+     override fun set(index: Int, element: E): E {
+         // TODO: Should list[i] = list[i] make it mutable?
+         checkElementIndex(index, size)
++        verify(isWellFormed() && 0 <= index && index < size)
+         if (rootSize() <= index) {
+             val mutableTail = makeMutable(tail)
+ 
+@@ -993,6 +1255,8 @@ internal class PersistentVectorBuilder<E>(
+     }
+ 
+     private fun setInRoot(root: Array<Any?>, shift: Int, index: Int, e: E, oldElementCarry: ObjectRef): Array<Any?> {
++        preconditions { isValidShift(shift) }
++        postconditions<Array<Any?>> { it.size == MUTABLE_BUFFER_SIZE }
+         val bufferIndex = indexSegment(index, shift)
+         val mutableRoot = makeMutable(root)
+ 
+diff --git a/core/commonMain/src/implementations/immutableList/Utils.kt b/core/commonMain/src/implementations/immutableList/Utils.kt
+index 888c6b3..27f89d2 100644
+--- a/core/commonMain/src/implementations/immutableList/Utils.kt
++++ b/core/commonMain/src/implementations/immutableList/Utils.kt
+@@ -6,6 +6,7 @@
+ package kotlinx.collections.immutable.implementations.immutableList
+ 
+ import kotlinx.collections.immutable.PersistentList
++import org.jetbrains.kotlin.formver.plugin.*
+ 
+ internal const val MAX_BUFFER_SIZE = 32
+ internal const val LOG_MAX_BUFFER_SIZE = 5
+@@ -32,11 +33,23 @@ internal fun presizedBufferWith(element: Any?): Array<Any?> {
+  * `shift` equal to zero corresponds to the bottommost (leaf) level.
+  * For each upper level `shift` increments by [LOG_MAX_BUFFER_SIZE].
+  */
+-internal fun indexSegment(index: Int, shift: Int): Int =
+-    (index shr shift) and MAX_BUFFER_SIZE_MINUS_ONE
++@Pure
++internal fun indexSegment(index: Int, shift: Int): Int {
++    preconditions { shift >= 0 && shift <= 30 }
++    postconditions<Int> { it == ((index shr shift) and MAX_BUFFER_SIZE_MINUS_ONE) }
++    return (index shr shift) and MAX_BUFFER_SIZE_MINUS_ONE
++}
+ 
+ /**
+  * Returns the size of trie part of a persistent vector of the specified [vectorSize].
+  */
+-internal fun rootSize(vectorSize: Int) =
+-    (vectorSize - 1) and MAX_BUFFER_SIZE_MINUS_ONE.inv()
++@Pure
++internal fun rootSize(vectorSize: Int): Int {
++    preconditions { vectorSize >= 1 }
++    postconditions<Int> {
++        it % MAX_BUFFER_SIZE == 0
++        it <= vectorSize - 1
++        it > vectorSize - 33
++    }
++    return (vectorSize - 1) and MAX_BUFFER_SIZE_MINUS_ONE.inv()
++}
 diff --git a/core/commonMain/src/implementations/immutableSet/TrieNode.kt b/core/commonMain/src/implementations/immutableSet/TrieNode.kt
 index 610cc18..01decb9 100644
 --- a/core/commonMain/src/implementations/immutableSet/TrieNode.kt
@@ -186,3 +878,60 @@ index 610cc18..01decb9 100644
          val cellPositionMask = 1 shl indexSegment(elementHash, shift)
  
          if (hasNoCellAt(cellPositionMask)) { // element is absent
+diff --git a/core/commonMain/src/internal/ListImplementation.kt b/core/commonMain/src/internal/ListImplementation.kt
+index 9c07646..a4d3a68 100644
+--- a/core/commonMain/src/internal/ListImplementation.kt
++++ b/core/commonMain/src/internal/ListImplementation.kt
+@@ -5,12 +5,14 @@
+ 
+ package kotlinx.collections.immutable.internal
+ 
++import org.jetbrains.kotlin.formver.plugin.*
+ import kotlin.jvm.JvmStatic
+ 
+ internal object ListImplementation {
+ 
+     @JvmStatic
+     internal fun checkElementIndex(index: Int, size: Int) {
++        postconditions<Unit> { 0 <= index && index < size }
+         if (index !in 0..<size) {
+             throw IndexOutOfBoundsException("index: $index, size: $size")
+         }
+@@ -18,6 +20,7 @@ internal object ListImplementation {
+ 
+     @JvmStatic
+     internal fun checkPositionIndex(index: Int, size: Int) {
++        postconditions<Unit> { 0 <= index && index <= size }
+         if (index !in 0..size) {
+             throw IndexOutOfBoundsException("index: $index, size: $size")
+         }
+diff --git a/core/commonMain/src/internal/commonFunctions.kt b/core/commonMain/src/internal/commonFunctions.kt
+index c5a1e12..ade8d5e 100644
+--- a/core/commonMain/src/internal/commonFunctions.kt
++++ b/core/commonMain/src/internal/commonFunctions.kt
+@@ -5,4 +5,7 @@
+ 
+ package kotlinx.collections.immutable.internal
+ 
++import org.jetbrains.kotlin.formver.plugin.OnlyRunsArgument
++
++@OnlyRunsArgument
+ internal expect fun assert(condition: () -> Boolean)
+diff --git a/core/jvmMain/src/internal/commonFunctions.kt b/core/jvmMain/src/internal/commonFunctions.kt
+index 81947e6..1f9edf3 100644
+--- a/core/jvmMain/src/internal/commonFunctions.kt
++++ b/core/jvmMain/src/internal/commonFunctions.kt
+@@ -5,10 +5,13 @@
+ 
+ package kotlinx.collections.immutable.internal
+ 
++import org.jetbrains.kotlin.formver.plugin.OnlyRunsArgument
++
+ private class Assertions
+ 
+ internal val ASSERTIONS_ENABLED = Assertions::class.java.desiredAssertionStatus()
+ 
++@OnlyRunsArgument
+ internal actual inline fun assert(condition: () -> Boolean) {
+     if (ASSERTIONS_ENABLED && !condition()) assertionFailed()
+ }

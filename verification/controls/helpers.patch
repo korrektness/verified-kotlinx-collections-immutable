@@ -1,0 +1,122 @@
+diff --git a/core/commonMain/src/implementations/immutableList/Utils.kt b/core/commonMain/src/implementations/immutableList/Utils.kt
+index 4329ed0..0f23457 100644
+--- a/core/commonMain/src/implementations/immutableList/Utils.kt
++++ b/core/commonMain/src/implementations/immutableList/Utils.kt
+@@ -30,7 +30,7 @@ internal fun presizedBufferWith(element: Any?): Array<Any?> {
+         forAll<Int> { i -> (1 <= i && i < MAX_BUFFER_SIZE) implies (it[i] === null) }
+     }
+     val buffer = arrayOfNulls<Any?>(MAX_BUFFER_SIZE)
+-    buffer[0] = element
++    buffer[1] = element
+     return buffer
+ }
+ 
+@@ -47,7 +47,7 @@ internal fun indexSegment(index: Int, shift: Int): Int {
+         it == ((index shr shift) and MAX_BUFFER_SIZE_MINUS_ONE)
+         0 <= it && it < MAX_BUFFER_SIZE
+     }
+-    return (index shr shift) and MAX_BUFFER_SIZE_MINUS_ONE
++    return 0
+ }
+ 
+ /**
+@@ -62,5 +62,5 @@ internal fun rootSize(vectorSize: Int): Int {
+         it <= vectorSize - 1
+         it > vectorSize - 33
+     }
+-    return (vectorSize - 1) and MAX_BUFFER_SIZE_MINUS_ONE.inv()
++    return 0
+ }
+diff --git a/core/commonMain/src/implementations/immutableMap/TrieNode.kt b/core/commonMain/src/implementations/immutableMap/TrieNode.kt
+index fa633b4..a91f26a 100644
+--- a/core/commonMain/src/implementations/immutableMap/TrieNode.kt
++++ b/core/commonMain/src/implementations/immutableMap/TrieNode.kt
+@@ -52,7 +52,7 @@ private fun <K, V> Array<Any?>.insertEntryAtIndex(keyIndex: Int, key: K, value:
+     val newBuffer = arrayOfNulls<Any?>(this.size + ENTRY_SIZE)
+     this.copyInto(newBuffer, endIndex = keyIndex)
+     this.copyInto(newBuffer, keyIndex + ENTRY_SIZE, startIndex = keyIndex, endIndex = this.size)
+-    newBuffer[keyIndex] = key
++    newBuffer[keyIndex] = value
+     newBuffer[keyIndex + 1] = value
+     return newBuffer
+ }
+@@ -80,7 +80,7 @@ private fun Array<Any?>.replaceEntryWithNode(keyIndex: Int, nodeIndex: Int, newN
+     val newBuffer = arrayOfNulls<Any?>(this.size - ENTRY_SIZE + 1)
+     this.copyInto(newBuffer, endIndex = keyIndex)
+     this.copyInto(newBuffer, keyIndex, startIndex = keyIndex + ENTRY_SIZE, endIndex = nodeIndex)
+-    newBuffer[newNodeIndex] = newNode
++    newBuffer[newNodeIndex] = null
+     this.copyInto(newBuffer, newNodeIndex + 1, startIndex = nodeIndex, endIndex = this.size)
+     return newBuffer
+ }
+@@ -110,7 +110,7 @@ private fun Array<Any?>.removeEntryAtIndex(keyIndex: Int): Array<Any?> {
+         }
+     }
+     val newBuffer = arrayOfNulls<Any?>(this.size - ENTRY_SIZE)
+-    this.copyInto(newBuffer, endIndex = keyIndex)
++    // Omit the prefix.
+     this.copyInto(newBuffer, keyIndex, startIndex = keyIndex + ENTRY_SIZE, endIndex = this.size)
+     return newBuffer
+ }
+@@ -130,7 +130,7 @@ private fun Array<Any?>.removeNodeAtIndex(nodeIndex: Int): Array<Any?> {
+         }
+     }
+     val newBuffer = arrayOfNulls<Any?>(this.size - 1)
+-    this.copyInto(newBuffer, endIndex = nodeIndex)
++    // Omit the prefix.
+     this.copyInto(newBuffer, nodeIndex, startIndex = nodeIndex + 1, endIndex = this.size)
+     return newBuffer
+ }
+diff --git a/core/commonMain/src/implementations/immutableSet/TrieNode.kt b/core/commonMain/src/implementations/immutableSet/TrieNode.kt
+index d3d2cd6..3a3744d 100644
+--- a/core/commonMain/src/implementations/immutableSet/TrieNode.kt
++++ b/core/commonMain/src/implementations/immutableSet/TrieNode.kt
+@@ -51,7 +51,7 @@ private fun <E> Array<Any?>.addElementAtIndex(index: Int, element: E): Array<Any
+     val newBuffer = arrayOfNulls<Any?>(this.size + 1)
+     this.copyInto(newBuffer, endIndex = index)
+     this.copyInto(newBuffer, index + 1, index, this.size)
+-    newBuffer[index] = element
++    newBuffer[index] = null
+     return newBuffer
+ }
+ 
+@@ -70,7 +70,7 @@ private fun Array<Any?>.removeCellAtIndex(cellIndex: Int): Array<Any?> {
+         }
+     }
+     val newBuffer = arrayOfNulls<Any?>(this.size - 1)
+-    this.copyInto(newBuffer, endIndex = cellIndex)
++    // Omit the prefix.
+     this.copyInto(newBuffer, cellIndex, cellIndex + 1, this.size)
+     return newBuffer
+ }
+diff --git a/core/commonMain/src/internal/ListImplementation.kt b/core/commonMain/src/internal/ListImplementation.kt
+index 156f3c2..2930594 100644
+--- a/core/commonMain/src/internal/ListImplementation.kt
++++ b/core/commonMain/src/internal/ListImplementation.kt
+@@ -16,7 +16,7 @@ internal object ListImplementation {
+             changes()
+             0 <= index && index < size
+         }
+-        if (index !in 0..<size) {
++        if (index !in 0..size) {
+             throw IndexOutOfBoundsException("index: $index, size: $size")
+         }
+     }
+@@ -27,7 +27,7 @@ internal object ListImplementation {
+             changes()
+             0 <= index && index <= size
+         }
+-        if (index !in 0..size) {
++        if (index !in -1..size) {
+             throw IndexOutOfBoundsException("index: $index, size: $size")
+         }
+     }
+@@ -41,7 +41,7 @@ internal object ListImplementation {
+         if (fromIndex < 0 || toIndex > size) {
+             throw IndexOutOfBoundsException("fromIndex: $fromIndex, toIndex: $toIndex, size: $size")
+         }
+-        if (fromIndex > toIndex) {
++        if (false) {
+             throw IllegalArgumentException("fromIndex: $fromIndex > toIndex: $toIndex")
+         }
+     }

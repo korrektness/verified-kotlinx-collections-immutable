@@ -1,0 +1,23 @@
+    @NeverVerify: kotlinx.collections.immutable.implementations.immutableMap.TrieNode.hasSingleEntry(): Boolean
+    no data race: elements of shared Array
+    unchecked initializer: kotlinx.collections.immutable.implementations.immutableList.SmallPersistentVector.Companion
+    unchecked initializer: kotlinx.collections.immutable.implementations.immutableMap.PersistentHashMap.Companion
+    unchecked initializer: kotlinx.collections.immutable.implementations.immutableMap.TrieNode.Companion
+    unchecked initializer: kotlinx.collections.immutable.implementations.immutableSet.PersistentHashSet.Companion
+    unchecked initializer: kotlinx.collections.immutable.implementations.immutableSet.TrieNode.Companion
+    unchecked initializer: kotlinx.collections.immutable.implementations.persistentOrderedMap.PersistentOrderedMap.Companion
+    unchecked initializer: kotlinx.collections.immutable.implementations.persistentOrderedSet.PersistentOrderedSet.Companion
+  kotlinx.collections.immutable.implementations.immutableList.ObjectRef
+  kotlinx.collections.immutable.implementations.immutableList.indexSegment
+  kotlinx.collections.immutable.implementations.immutableList.presizedBufferWith
+  kotlinx.collections.immutable.implementations.immutableList.rootSize
+  kotlinx.collections.immutable.implementations.immutableMap.insertEntryAtIndex
+  kotlinx.collections.immutable.implementations.immutableMap.removeEntryAtIndex
+  kotlinx.collections.immutable.implementations.immutableMap.removeNodeAtIndex
+  kotlinx.collections.immutable.implementations.immutableMap.replaceEntryWithNode
+  kotlinx.collections.immutable.implementations.immutableSet.addElementAtIndex
+  kotlinx.collections.immutable.implementations.immutableSet.removeCellAtIndex
+  kotlinx.collections.immutable.internal.ListImplementation
+  kotlinx.collections.immutable.internal.ListImplementation.checkElementIndex
+  kotlinx.collections.immutable.internal.ListImplementation.checkPositionIndex
+  kotlinx.collections.immutable.internal.ListImplementation.checkRangeIndexes

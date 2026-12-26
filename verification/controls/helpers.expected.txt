@@ -1,0 +1,12 @@
+core/commonMain/src/implementations/immutableList/Utils.kt:34:5 Could not establish the postcondition on this return.
+core/commonMain/src/implementations/immutableList/Utils.kt:43:1 Could not establish the postcondition on return.
+core/commonMain/src/implementations/immutableList/Utils.kt:56:1 Could not establish the postcondition on return.
+core/commonMain/src/implementations/immutableMap/TrieNode.kt:57:5 Could not establish the postcondition on this return.
+core/commonMain/src/implementations/immutableMap/TrieNode.kt:85:5 Could not establish the postcondition on this return.
+core/commonMain/src/implementations/immutableMap/TrieNode.kt:115:5 Could not establish the postcondition on this return.
+core/commonMain/src/implementations/immutableMap/TrieNode.kt:135:5 Could not establish the postcondition on this return.
+core/commonMain/src/implementations/immutableSet/TrieNode.kt:55:5 Could not establish the postcondition on this return.
+core/commonMain/src/implementations/immutableSet/TrieNode.kt:75:5 Could not establish the postcondition on this return.
+core/commonMain/src/internal/ListImplementation.kt:14:59 Could not establish the postcondition at the end of this body.
+core/commonMain/src/internal/ListImplementation.kt:25:60 Could not establish the postcondition at the end of this body.
+core/commonMain/src/internal/ListImplementation.kt:36:77 Could not establish the postcondition at the end of this body.
