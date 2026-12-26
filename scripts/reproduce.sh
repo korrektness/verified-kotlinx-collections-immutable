@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Run the helper proofs and their controls, then the diagnostic cases and demo.
-# --helpers stops after the proofs and controls. --record updates only diagnostic locations.
+# --reads checks just the small vector. --helpers checks the proof table. --record updates only diagnostic locations.
 set -euo pipefail
 export LC_ALL=C # stable sort order in the recorded lists
 
@@ -10,7 +10,7 @@ build=verification/core/build
 expected=verification/expected
 record="${1:-}"
 prop() { sed -n "s/^$1=//p" verification/core/gradle.properties; }
-case "$record" in ''|--helpers|--record) ;; *) echo 'Usage: scripts/reproduce.sh [--helpers|--record]' >&2; exit 2 ;; esac
+case "$record" in ''|--reads|--helpers|--record) ;; *) echo 'Usage: scripts/reproduce.sh [--reads|--helpers|--record]' >&2; exit 2 ;; esac
 v051="$(prop upstreamV051)"
 master="$(prop upstreamMaster)"
 failures=0
@@ -23,7 +23,7 @@ if ! command -v "$z3" >/dev/null || [[ "$("$z3" --version)" != *" 4.16.0 "* ]]; 
     echo "reproduce.sh: needs Z3 4.16.0 on PATH or in Z3_EXE" >&2; exit 2
 fi
 for commit in "$master" "$v051"; do
-    if [[ "$record" == --helpers && "$commit" == "$v051" ]]; then continue; fi
+    if [[ ( "$record" == --helpers || "$record" == --reads ) && "$commit" == "$v051" ]]; then continue; fi
     git cat-file -e "$commit^{commit}" 2>/dev/null ||
         { echo "reproduce.sh: upstream commit $commit is missing; use a full clone, not a shallow one" >&2; exit 2; }
 done
@@ -70,12 +70,24 @@ verify() { # variant, arguments...
         name="$build/results/$variant.${kind#*:}.txt"
         { grep "^${kind%%:*}: file://" "$log" || true; } | sed "s#^.: file://.*/sources/$variant/##" | sort -t: -k1,1 -k2,2n -k3,3n -k4 >"$name"
     done
-    if [[ "$variant" == helpers ]]; then
-        if ((rc != 0)) || [[ -s "$build/results/$variant.warnings.txt" ]] || ! grep -q 'SnaKt verified 14 declarations;' "$log"; then
-            tail -n 30 "$log"; echo "FAIL  helper verification; see $log"; exit 1
+    local count=14
+    case "$variant" in
+        reads|wrong-reads)
+            count=8
+            # The collection size override has one diagnostic in both compilations.
+            local warnings="$build/results/$variant.warnings.txt"
+            [[ $(wc -l <"$warnings") == 1 ]] && grep -q "^core/commonMain/src/implementations/immutableList/SmallPersistentVector.kt:15:1 Unsupported construct: the property 'size'," "$warnings" || {
+                echo "FAIL  unexpected warnings; see $log"; exit 1
+            } ;;
+        helpers|wrong-helpers)
+            [[ ! -s "$build/results/$variant.warnings.txt" ]] || { echo "FAIL  warnings in $log"; exit 1; } ;;
+    esac
+    if [[ "$variant" == helpers || "$variant" == reads ]]; then
+        if ((rc != 0)) || ! grep -q "SnaKt verified $count declarations;" "$log"; then
+            tail -n 30 "$log"; echo "FAIL  $variant verification; see $log"; exit 1
         fi
-        grep '^  ' "$build/gradle/helpers/formver/compileKotlinJvm/trust-report.txt" | sort -u >"$build/results/helpers.trust.txt"
-        diff -u "$expected/helpers.trust.txt" "$build/results/helpers.trust.txt"
+        grep '^  ' "$build/gradle/$variant/formver/compileKotlinJvm/trust-report.txt" | sort -u >"$build/results/$variant.trust.txt"
+        diff -u "$expected/$variant.trust.txt" "$build/results/$variant.trust.txt"
         return
     fi
     if ((rc == 0)) || [[ ! -s "$build/results/$variant.errors.txt" ]] || ! grep -q "Task :compileKotlinJvm FAILED" "$log"; then
@@ -83,9 +95,8 @@ verify() { # variant, arguments...
         tail -n 30 "$log"
         exit 1
     fi
-    if [[ "$variant" == wrong-helpers ]]; then
-        diff -u verification/controls/helpers.expected.txt "$build/results/$variant.errors.txt"
-        [[ ! -s "$build/results/$variant.warnings.txt" ]] || { echo "FAIL  warnings in $log"; exit 1; }
+    if [[ "$variant" == wrong-helpers || "$variant" == wrong-reads ]]; then
+        diff -u "verification/controls/${variant#wrong-}.expected.txt" "$build/results/$variant.errors.txt"
     fi
 }
 
@@ -107,6 +118,16 @@ verify_errors() {
     line="$(grep -n 'verify(newRootSize == 0 || newTailSize > 0)' "$build/sources/$1/$file" | cut -d: -f1)"
     grep -c "^$file:$line:.*Could not establish the assertion" "$build/results/$1.errors.txt" || true
 }
+
+for variant in reads wrong-reads; do
+    prepare "$variant" "$master" helpers.patch reads.patch
+    if [[ "$variant" == wrong-reads ]]; then
+        git apply --directory="$build/sources/$variant" verification/controls/reads.patch
+    fi
+    verify "$variant" -PoverflowChecks=all '-PverifyOnly=**/immutableList/SmallPersistentVector.kt;**/internal/ListImplementation.kt'
+done
+echo 'SmallPersistentVector.get passed and its control was rejected.'
+if [[ "$record" == --reads ]]; then exit 0; fi
 
 files='**/immutableList/Utils.kt;**/immutableSet/TrieNode.kt;**/immutableMap/TrieNode.kt;**/internal/ListImplementation.kt'
 prepare helpers "$master" helpers.patch

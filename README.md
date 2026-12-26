@@ -1,15 +1,16 @@
 # kotlinx.collections.immutable with Kotlin proofs
 
-This is the [upstream library](#immutable-collections-library-for-kotlin) at `9d76f731` plus [Jormungandr](https://github.com/korrektness/jormungandr) proofs of 12 helpers. The contracts describe normal returns and rule out changes to existing shared objects.
+This is the [upstream library](#immutable-collections-library-for-kotlin) at `9d76f731` plus [Jormungandr](https://github.com/korrektness/jormungandr) proofs of indexed access on small persistent lists and 12 helpers. The contracts describe normal returns and rule out changes to existing shared objects.
 
-| Shipped helpers | What the proof establishes |
+| Shipped operations | What the proof establishes |
 |:--|:--|
+| [Small persistent list: `get(index)`](verification/patches/reads.patch#L97) | `SmallPersistentVector.get` returns the exact reference at `index` in the backing buffer. The index is in bounds and the list size equals the buffer length. |
 | [List buffers and indexing](verification/patches/helpers.patch#L1) | `presizedBufferWith` puts the element in slot 0 and null in the other 31 slots. `indexSegment` extracts the requested five bits. `rootSize` returns the largest multiple of 32 below a positive size. |
 | [Map trie buffers](verification/patches/helpers.patch#L66) | `insertEntryAtIndex`, `replaceEntryWithNode`, `removeEntryAtIndex` and `removeNodeAtIndex` put the specified references in every slot, preserving the order of the rest. |
 | [Set trie buffers](verification/patches/helpers.patch#L188) | `addElementAtIndex` and `removeCellAtIndex` insert or delete one cell and preserve every other reference in order. |
 | [List bounds](verification/patches/helpers.patch#L265) | `checkElementIndex`, `checkPositionIndex` and `checkRangeIndexes` return only for a valid element, insertion position or ordered range, respectively. |
 
-Run the proofs, [negative controls](verification/controls/helpers.patch) and diagnostic cases:
+Run the proofs, [negative controls](verification/controls/) and diagnostic cases:
 
 ```sh
 Z3_EXE=/path/to/z3-4.16.0 scripts/reproduce.sh

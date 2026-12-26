@@ -1,0 +1,116 @@
+--- a/core/commonMain/src/implementations/immutableList/SmallPersistentVector.kt
++++ b/core/commonMain/src/implementations/immutableList/SmallPersistentVector.kt
+@@ -5,25 +5,29 @@
+ 
+ package kotlinx.collections.immutable.implementations.immutableList
+ 
++import org.jetbrains.kotlin.formver.plugin.*
+ import kotlinx.collections.immutable.PersistentList
+ import kotlinx.collections.immutable.internal.ListImplementation.checkElementIndex
+ import kotlinx.collections.immutable.internal.ListImplementation.checkPositionIndex
+ import kotlinx.collections.immutable.internal.assert
+ import kotlinx.collections.immutable.mutate
+ 
+-internal class SmallPersistentVector<E>(private val buffer: Array<Any?>) : AbstractPersistentList<E>() {
++internal class SmallPersistentVector<E> @NeverVerify constructor(private val buffer: Array<Any?>) : AbstractPersistentList<E>() {
+ 
+     init {
+         assert { buffer.size <= MAX_BUFFER_SIZE }
+     }
+ 
++    @Pure
+     override val size: Int
+         get() = buffer.size
+ 
++    @NeverVerify
+     private fun bufferOfSize(size: Int): Array<Any?> {
+         return arrayOfNulls<Any?>(size)
+     }
+ 
++    @NeverVerify
+     override fun adding(element: E): PersistentList<E> {
+         if (size < MAX_BUFFER_SIZE) {
+             val newBuffer = buffer.copyOf(size + 1)
+@@ -34,6 +38,7 @@
+         return PersistentVector(buffer, tail, size + 1, 0)
+     }
+ 
++    @NeverVerify
+     override fun addingAll(elements: Collection<E>): PersistentList<E> {
+         if (elements.isEmpty()) return this
+         if (size + elements.size <= MAX_BUFFER_SIZE) {
+@@ -48,6 +53,7 @@
+         return mutate { it.addAll(elements) }
+     }
+ 
++    @NeverVerify
+     override fun removingAll(predicate: (E) -> Boolean): PersistentList<E> {
+         var newSize = size
+         var removeMask = 0
+@@ -78,6 +84,7 @@
+         }
+     }
+ 
++    @NeverVerify
+     override fun addingAllAt(index: Int, c: Collection<E>): PersistentList<E> {
+         checkPositionIndex(index, size)
+         if (c.isEmpty()) return this
+@@ -94,6 +101,7 @@
+         return mutate { it.addAll(index, c) }
+     }
+ 
++    @NeverVerify
+     override fun addingAt(index: Int, element: E): PersistentList<E> {
+         checkPositionIndex(index, size)
+         if (index == size) {
+@@ -116,6 +124,7 @@
+         return PersistentVector(root, tail, size + 1, 0)
+     }
+ 
++    @NeverVerify
+     override fun removingAt(index: Int): PersistentList<E> {
+         checkElementIndex(index, size)
+         if (size == 1) {
+@@ -126,18 +135,22 @@
+         return SmallPersistentVector(newBuffer)
+     }
+ 
++    @NeverVerify
+     override fun builder(): PersistentList.Builder<E> {
+         return PersistentVectorBuilder(this, null, buffer, 0)
+     }
+ 
++    @NeverVerify
+     override fun indexOf(element: E): Int {
+         return buffer.indexOf(element)
+     }
+ 
++    @NeverVerify
+     override fun lastIndexOf(element: E): Int {
+         return buffer.lastIndexOf(element)
+     }
+ 
++    @NeverVerify
+     override fun listIterator(index: Int): ListIterator<E> {
+         checkPositionIndex(index, size)
+         @Suppress("UNCHECKED_CAST")
+@@ -145,12 +158,19 @@
+     }
+ 
+     override fun get(index: Int): E {
++        postconditions<E> {
++            changes()
++            size == buffer.size
++            0 <= index && index < buffer.size
++            it === buffer[index]
++        }
+         // TODO: use elementAt(index)?
+         checkElementIndex(index, size)
+         @Suppress("UNCHECKED_CAST")
+         return buffer[index] as E
+     }
+ 
++    @NeverVerify
+     override fun replacingAt(index: Int, element: E): PersistentList<E> {
+         checkElementIndex(index, size)
+         val newBuffer = buffer.copyOf()

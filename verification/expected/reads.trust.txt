@@ -1,0 +1,30 @@
+    @NeverConvert: kotlinx.collections.immutable.implementations.immutableList.AbstractPersistentList.contains(E): Boolean
+    @NeverVerify: kotlinx.collections.immutable.implementations.immutableList.SmallPersistentVector.SmallPersistentVector(Array<Any?>): SmallPersistentVector<E>
+    @NeverVerify: kotlinx.collections.immutable.implementations.immutableList.SmallPersistentVector.indexOf(E): Int
+    bundled spec: kotlin.collections.Collection
+    bundled spec: kotlin.collections.Collection.isEmpty(): Boolean
+    bundled spec: kotlin.collections.Collection.size(): Int
+    bundled spec: kotlin.collections.List
+    bundled spec: kotlin.collections.List.contains(E): Boolean
+    bundled spec: kotlin.collections.List.get(Int): E
+    bundled spec: kotlin.collections.List.indexOf(E): Int
+    bundled spec: kotlin.collections.List.isEmpty(): Boolean
+    bundled spec: kotlin.collections.List.size(): Int
+    no data race: elements of shared Array
+    pure element equality: kotlin.collections.List.contains(E): Boolean
+    pure element equality: kotlin.collections.List.indexOf(E): Int
+    unchecked initializer: kotlinx.collections.immutable.implementations.immutableList.SmallPersistentVector.Companion
+    unchecked initializer: kotlinx.collections.immutable.implementations.immutableMap.PersistentHashMap.Companion
+    unchecked initializer: kotlinx.collections.immutable.implementations.immutableMap.TrieNode.Companion
+    unchecked initializer: kotlinx.collections.immutable.implementations.immutableSet.PersistentHashSet.Companion
+    unchecked initializer: kotlinx.collections.immutable.implementations.immutableSet.TrieNode.Companion
+    unchecked initializer: kotlinx.collections.immutable.implementations.persistentOrderedMap.PersistentOrderedMap.Companion
+    unchecked initializer: kotlinx.collections.immutable.implementations.persistentOrderedSet.PersistentOrderedSet.Companion
+  kotlinx.collections.immutable.implementations.immutableList.SmallPersistentVector.Companion
+  kotlinx.collections.immutable.implementations.immutableList.SmallPersistentVector.get
+  kotlinx.collections.immutable.implementations.immutableList.SmallPersistentVector.lambda0
+  kotlinx.collections.immutable.implementations.immutableList.SmallPersistentVector.size.get
+  kotlinx.collections.immutable.internal.ListImplementation
+  kotlinx.collections.immutable.internal.ListImplementation.checkElementIndex
+  kotlinx.collections.immutable.internal.ListImplementation.checkPositionIndex
+  kotlinx.collections.immutable.internal.ListImplementation.checkRangeIndexes

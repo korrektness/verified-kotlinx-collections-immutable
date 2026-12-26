@@ -1,0 +1,11 @@
+--- a/core/commonMain/src/implementations/immutableList/SmallPersistentVector.kt
++++ b/core/commonMain/src/implementations/immutableList/SmallPersistentVector.kt
+@@ -167,7 +167,7 @@
+         // TODO: use elementAt(index)?
+         checkElementIndex(index, size)
+         @Suppress("UNCHECKED_CAST")
+-        return buffer[index] as E
++        return buffer[0] as E
+     }
+ 
+     @NeverVerify
