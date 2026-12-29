@@ -1,22 +1,27 @@
 # kotlinx.collections.immutable with Kotlin proofs
 
-This is the [upstream library](#immutable-collections-library-for-kotlin) at `9d76f731` plus [Jormungandr](https://github.com/korrektness/jormungandr) proofs of indexed access on small persistent lists and 12 helpers. The contracts describe normal returns and rule out changes to existing shared objects.
+This repository adds [Jormungandr](https://github.com/korrektness/jormungandr) proofs to the [upstream library](#immutable-collections-library-for-kotlin) at `9d76f731`. It verifies one public operation, `SmallPersistentVector.get`, and 12 helpers on copies of the Kotlin sources. The contracts describe what holds **if the call returns normally** and rule out changes to existing shared objects. They do not prove termination, exception types or correctness of the collections as a whole.
 
-| Shipped operations | What the proof establishes |
-|:--|:--|
-| [Small persistent list: `get(index)`](verification/patches/reads.patch#L97) | `SmallPersistentVector.get` returns the exact reference at `index` in the backing buffer. The index is in bounds and the list size equals the buffer length. |
-| [List buffers and indexing](verification/patches/helpers.patch#L1) | `presizedBufferWith` puts the element in slot 0 and null in the other 31 slots. `indexSegment` extracts the requested five bits. `rootSize` returns the largest multiple of 32 below a positive size. |
-| [Map trie buffers](verification/patches/helpers.patch#L66) | `insertEntryAtIndex`, `replaceEntryWithNode`, `removeEntryAtIndex` and `removeNodeAtIndex` put the specified references in every slot, preserving the order of the rest. |
-| [Set trie buffers](verification/patches/helpers.patch#L188) | `addElementAtIndex` and `removeCellAtIndex` insert or delete one cell and preserve every other reference in order. |
-| [List bounds](verification/patches/helpers.patch#L265) | `checkElementIndex`, `checkPositionIndex` and `checkRangeIndexes` return only for a valid element, insertion position or ordered range, respectively. |
+| Contracts | What the proof establishes | Negative tests |
+|:--|:--|:--|
+| [Small persistent list: `get(index)`](verification/patches/reads.patch#L100) | `SmallPersistentVector.get` returns the exact reference at `index` in the backing buffer. The index is in bounds and the list size equals the buffer length. | [Read slot zero](verification/controls/reads.patch#L8) |
+| [List buffers and indexing](verification/patches/helpers.patch#L24) | `presizedBufferWith` puts the element in slot 0 and null in the other 31 slots. `indexSegment` masks the low five bits after a signed right shift of 0–30. `rootSize` returns the largest multiple of 32 strictly below a positive size. | [Move the element or return zero](verification/controls/helpers.patch#L5) |
+| [Map trie buffers](verification/patches/helpers.patch#L88) | `insertEntryAtIndex`, `replaceEntryWithNode`, `removeEntryAtIndex` and `removeNodeAtIndex` put the specified references in every slot, preserving the order of the rest. | [Write the wrong reference or omit a prefix](verification/controls/helpers.patch#L34) |
+| [Set trie buffers](verification/patches/helpers.patch#L211) | `addElementAtIndex` and `removeCellAtIndex` insert or delete one cell and preserve every other reference in order. | [Write null or omit a prefix](verification/controls/helpers.patch#L74) |
+| [List bounds](verification/patches/helpers.patch#L279) | `checkElementIndex`, `checkPositionIndex` and `checkRangeIndexes` return only for a valid element, insertion position or ordered range, respectively. | [Accept invalid bounds](verification/controls/helpers.patch#L96) |
 
-Run the proofs, [negative controls](verification/controls/) and diagnostic cases:
+## Run the proofs
+
+From the root of a full clone with JDK 21 and Z3 4.16.0 on `PATH` ([setup](VERIFICATION.md#running-the-verification)), choose one:
 
 ```sh
-Z3_EXE=/path/to/z3-4.16.0 scripts/reproduce.sh
+scripts/reproduce.sh --helpers   # All proofs above and their negative tests
+scripts/reproduce.sh             # Same checks, plus six diagnostics and an unverified list demo
 ```
 
-[Setup](VERIFICATION.md#running-the-verification) · [Trusted facts and open obligations](VERIFICATION.md#trusted-facts) · [Verification files](verification/README.md)
+Both runs must accept the original implementations and reject [one wrong read](verification/controls/reads.expected.txt) and [12 wrong helpers](verification/controls/helpers.expected.txt). The full run ends with `All checks passed` when the [diagnostics and demo](VERIFICATION.md#diagnostics-and-demo) also match their expected results, including unresolved proof obligations.
+
+[Assumptions and limits](VERIFICATION.md#trusted-facts) · [Patch order and test files](verification/README.md) · [Upstream library guide](#immutable-collections-library-for-kotlin)
 
 ---
 
