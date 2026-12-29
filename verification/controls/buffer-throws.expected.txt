@@ -1,0 +1,7 @@
+core/commonMain/src/implementations/immutableList/Utils.kt:33:5 Could not establish the 'throwsOnlyIf' condition of 'presizedBufferWith' where an exception may leave it here.
+core/commonMain/src/implementations/immutableMap/TrieNode.kt:53:5 Could not establish the 'throwsOnlyIf' condition of 'insertEntryAtIndex' where an exception may leave it here.
+core/commonMain/src/implementations/immutableMap/TrieNode.kt:82:5 Could not establish the 'throwsOnlyIf' condition of 'replaceEntryWithNode' where an exception may leave it here.
+core/commonMain/src/implementations/immutableMap/TrieNode.kt:117:5 Could not establish the 'throwsOnlyIf' condition of 'removeEntryAtIndex' where an exception may leave it here.
+core/commonMain/src/implementations/immutableMap/TrieNode.kt:139:5 Could not establish the 'throwsOnlyIf' condition of 'removeNodeAtIndex' where an exception may leave it here.
+core/commonMain/src/implementations/immutableSet/TrieNode.kt:52:5 Could not establish the 'throwsOnlyIf' condition of 'addElementAtIndex' where an exception may leave it here.
+core/commonMain/src/implementations/immutableSet/TrieNode.kt:75:5 Could not establish the 'throwsOnlyIf' condition of 'removeCellAtIndex' where an exception may leave it here.

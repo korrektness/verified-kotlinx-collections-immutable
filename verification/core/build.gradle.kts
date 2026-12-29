@@ -16,13 +16,18 @@ kotlin {
     jvm()
     sourceSets {
         commonMain { kotlin.setSrcDirs(listOf(sources.dir("core/commonMain/src"))) }
-        // demo/ exists only in the variants that scripts/reproduce.sh runs.
-        jvmMain { kotlin.setSrcDirs(listOf(sources.dir("core/jvmMain/src"), sources.dir("demo"))) }
+        // The JVM checks and the demo each run in a separate copy of the library without SnaKt.
+        jvmMain { kotlin.setSrcDirs(listOf(sources.dir("core/jvmMain/src"), sources.dir("checks"), sources.dir("demo"))) }
     }
 }
 
-tasks.register<JavaExec>("runDemo") {
-    val main = kotlin.jvm().compilations["main"]
-    classpath(main.output.allOutputs, main.runtimeDependencyFiles)
-    mainClass = "DemoKt"
+fun registerRunner(name: String, entryPoint: String) {
+    tasks.register<JavaExec>(name) {
+        val main = kotlin.jvm().compilations["main"]
+        classpath(main.output.allOutputs, main.runtimeDependencyFiles)
+        mainClass = entryPoint
+    }
 }
+
+registerRunner("runBounds", "BoundsKt")
+registerRunner("runDemo", "DemoKt")

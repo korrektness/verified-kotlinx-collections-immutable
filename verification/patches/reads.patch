@@ -94,7 +94,7 @@
      override fun listIterator(index: Int): ListIterator<E> {
          checkPositionIndex(index, size)
          @Suppress("UNCHECKED_CAST")
-@@ -145,12 +158,19 @@
+@@ -145,12 +158,20 @@
      }
  
      override fun get(index: Int): E {
@@ -104,6 +104,7 @@
 +            0 <= index && index < buffer.size
 +            it === buffer[index]
 +        }
++        throwsOnlyIf { size == buffer.size && (index < 0 || index >= size) }
          // TODO: use elementAt(index)?
          checkElementIndex(index, size)
          @Suppress("UNCHECKED_CAST")

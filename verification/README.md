@@ -6,12 +6,15 @@ Start with the [proof table](../README.md#kotlinxcollectionsimmutable-with-kotli
 
 | Variant | Patches on the imported revision | Expected evidence |
 |:--|:--|:--|
-| `reads` | [Helpers](patches/helpers.patch#L279) then [small-list read](patches/reads.patch) | [Read trust manifest](expected/reads.trust.txt) |
+| `reads` | [Helpers](patches/helpers.patch#L286) then [small-list read](patches/reads.patch) | [Read trust manifest](expected/reads.trust.txt) |
 | `wrong-reads` | Same as `reads`, then [wrong slot](controls/reads.patch) | [One postcondition failure](controls/reads.expected.txt) |
+| `wrong-throws` | Same as `reads`, then [four throws on valid inputs](controls/throws.patch) | [Eight failures of `throwsOnlyIf`](controls/throws.expected.txt) |
+| `bounds` | No patch; run [JVM bounds checks](checks/Bounds.kt) without SnaKt | [Expected exception classes](../VERIFICATION.md#what-the-exception-contracts-cover) |
 | `helpers` | [Helpers](patches/helpers.patch) | [Helper trust manifest](expected/helpers.trust.txt) |
 | `wrong-helpers` | Same as `helpers`, then [12 wrong implementations](controls/helpers.patch) | [12 postcondition failures](controls/helpers.expected.txt) |
+| `wrong-buffer-throws` | Same as `helpers`, then [seven extra `require` calls](controls/buffer-throws.patch) | [Seven failures of `throwsOnlyIf`](controls/buffer-throws.expected.txt) |
 
-`--reads` runs the first two rows. `--helpers` runs all four. The [standalone Kotlin/JVM build](core/build.gradle.kts) uses [snakt.gradle](core/snakt.gradle) to select files and enable overflow checks at the runner's request. `@NeverVerify` excludes declarations within selected files. See [Trusted facts](../VERIFICATION.md#trusted-facts) for what the proofs assume.
+`--reads` runs through `bounds`. `--helpers` runs all seven rows. The [standalone Kotlin/JVM build](core/build.gradle.kts) uses [snakt.gradle](core/snakt.gradle) to select files and enable overflow checks at the runner's request. `@NeverVerify` excludes declarations within selected files. See [Trusted facts](../VERIFICATION.md#trusted-facts) for what the proofs assume.
 
 ## Diagnostic patches
 

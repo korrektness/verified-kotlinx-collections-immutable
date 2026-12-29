@@ -1,0 +1,29 @@
+--- a/core/commonMain/src/implementations/immutableList/SmallPersistentVector.kt
++++ b/core/commonMain/src/implementations/immutableList/SmallPersistentVector.kt
+@@ -168,5 +168,6 @@
+         // TODO: use elementAt(index)?
+         checkElementIndex(index, size)
++        if (index == 0) throw IndexOutOfBoundsException()
+         @Suppress("UNCHECKED_CAST")
+         return buffer[index] as E
+     }
+--- a/core/commonMain/src/internal/ListImplementation.kt
++++ b/core/commonMain/src/internal/ListImplementation.kt
+@@ -20,4 +20,5 @@
+         if (index !in 0..<size) {
+             throw IndexOutOfBoundsException("index: $index, size: $size")
+         }
++        if (index == 1) throw IndexOutOfBoundsException()
+     }
+@@ -32,4 +33,5 @@
+         if (index !in 0..size) {
+             throw IndexOutOfBoundsException("index: $index, size: $size")
+         }
++        if (index == size) throw IndexOutOfBoundsException()
+     }
+@@ -47,4 +49,5 @@
+         if (fromIndex > toIndex) {
+             throw IllegalArgumentException("fromIndex: $fromIndex > toIndex: $toIndex")
+         }
++        if (fromIndex == toIndex) throw IllegalArgumentException()
+     }

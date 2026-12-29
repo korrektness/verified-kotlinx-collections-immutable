@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Run the helper proofs and their controls, then the diagnostic cases and demo.
-# --reads checks just the small vector. --helpers checks the proof table. --record updates only diagnostic locations.
+# --reads checks small-vector reads and list bounds. --helpers checks the proof table. --record updates only diagnostic locations.
 set -euo pipefail
 export LC_ALL=C # stable sort order in the recorded lists
 
@@ -72,14 +72,14 @@ verify() { # variant, arguments...
     done
     local count=14
     case "$variant" in
-        reads|wrong-reads)
+        reads|wrong-reads|wrong-throws)
             count=8
-            # The collection size override has one diagnostic in both compilations.
+            # The collection size override has one diagnostic in each read compilation.
             local warnings="$build/results/$variant.warnings.txt"
-            [[ $(wc -l <"$warnings") == 1 ]] && grep -q "^core/commonMain/src/implementations/immutableList/SmallPersistentVector.kt:15:1 Unsupported construct: the property 'size'," "$warnings" || {
+            if [[ $(wc -l <"$warnings") != 1 ]] || ! grep -q "^core/commonMain/src/implementations/immutableList/SmallPersistentVector.kt:15:1 Unsupported construct: the property 'size'," "$warnings"; then
                 echo "FAIL  unexpected warnings; see $log"; exit 1
-            } ;;
-        helpers|wrong-helpers)
+            fi ;;
+        helpers|wrong-helpers|wrong-buffer-throws)
             [[ ! -s "$build/results/$variant.warnings.txt" ]] || { echo "FAIL  warnings in $log"; exit 1; } ;;
     esac
     if [[ "$variant" == helpers || "$variant" == reads ]]; then
@@ -95,13 +95,18 @@ verify() { # variant, arguments...
         tail -n 30 "$log"
         exit 1
     fi
-    if [[ "$variant" == wrong-helpers || "$variant" == wrong-reads ]]; then
+    if [[ "$variant" == wrong-* ]]; then
         diff -u "verification/controls/${variant#wrong-}.expected.txt" "$build/results/$variant.errors.txt"
     fi
 }
 
+run_jvm() { # variant, task
+    local log="$build/results/$1.log"
+    run_gradle "$1" -q "$2" >"$log" 2>&1 || { tail -n 30 "$log" >&2; exit 1; }
+}
+
 demo() {
-    run_gradle "$1" -q runDemo >"$build/results/$1.log" 2>&1 || { tail -n 30 "$build/results/$1.log"; exit 1; }
+    run_jvm "$1" runDemo
     sed -n 's/^wrong results: //p' "$build/results/$1.log"
 }
 
@@ -119,24 +124,30 @@ verify_errors() {
     grep -c "^$file:$line:.*Could not establish the assertion" "$build/results/$1.errors.txt" || true
 }
 
-for variant in reads wrong-reads; do
-    prepare "$variant" "$master" helpers.patch reads.patch
-    if [[ "$variant" == wrong-reads ]]; then
-        git apply --directory="$build/sources/$variant" verification/controls/reads.patch
+proof() { # variant, files, extra patches...
+    local variant="$1" files="$2"
+    shift 2
+    prepare "$variant" "$master" helpers.patch "$@"
+    if [[ "$variant" == wrong-* ]]; then
+        git apply --directory="$build/sources/$variant" "verification/controls/${variant#wrong-}.patch"
     fi
-    verify "$variant" -PoverflowChecks=all '-PverifyOnly=**/immutableList/SmallPersistentVector.kt;**/internal/ListImplementation.kt'
+    verify "$variant" -PoverflowChecks=all "-PverifyOnly=$files"
+}
+
+for variant in reads wrong-reads wrong-throws; do
+    proof "$variant" '**/immutableList/SmallPersistentVector.kt;**/internal/ListImplementation.kt' reads.patch
 done
-echo 'SmallPersistentVector.get passed and its control was rejected.'
+echo 'SmallPersistentVector.get and list bounds passed. The wrong read and 4 spurious throws were rejected.'
+prepare bounds "$master"
+cp -R verification/checks "$build/sources/bounds/checks"
+run_jvm bounds runBounds
+grep -Fx 'JVM list bounds checks passed for sizes 0..32.' "$build/results/bounds.log"
 if [[ "$record" == --reads ]]; then exit 0; fi
 
-files='**/immutableList/Utils.kt;**/immutableSet/TrieNode.kt;**/immutableMap/TrieNode.kt;**/internal/ListImplementation.kt'
-prepare helpers "$master" helpers.patch
-prepare wrong-helpers "$master" helpers.patch
-git apply --directory="$build/sources/wrong-helpers" verification/controls/helpers.patch
-for variant in helpers wrong-helpers; do
-    verify "$variant" -PoverflowChecks=all "-PverifyOnly=$files"
+for variant in helpers wrong-helpers wrong-buffer-throws; do
+    proof "$variant" '**/immutableList/Utils.kt;**/immutableSet/TrieNode.kt;**/immutableMap/TrieNode.kt;**/internal/ListImplementation.kt'
 done
-echo 'All helper proofs passed and all 12 controls were rejected.'
+echo 'All helper proofs passed. The 12 wrong results and 7 spurious throws were rejected.'
 if [[ "$record" == --helpers ]]; then exit 0; fi
 
 prepare v0.5.1 "$v051" v0.5.1-specs.patch

@@ -1,0 +1,68 @@
+diff --git a/core/commonMain/src/implementations/immutableList/Utils.kt b/core/commonMain/src/implementations/immutableList/Utils.kt
+index e8328b0..6a26082 100644
+--- a/core/commonMain/src/implementations/immutableList/Utils.kt
++++ b/core/commonMain/src/implementations/immutableList/Utils.kt
+@@ -30,6 +30,7 @@ internal fun presizedBufferWith(element: Any?): Array<Any?> {
+         forAll<Int> { i -> (1 <= i && i < MAX_BUFFER_SIZE) implies (it[i] === null) }
+     }
+     throwsOnlyIf { false }
++    require(element != null)
+     val buffer = arrayOfNulls<Any?>(MAX_BUFFER_SIZE)
+     buffer[0] = element
+     return buffer
+diff --git a/core/commonMain/src/implementations/immutableMap/TrieNode.kt b/core/commonMain/src/implementations/immutableMap/TrieNode.kt
+index e7a3d99..1017f17 100644
+--- a/core/commonMain/src/implementations/immutableMap/TrieNode.kt
++++ b/core/commonMain/src/implementations/immutableMap/TrieNode.kt
+@@ -50,6 +50,7 @@ private fun <K, V> Array<Any?>.insertEntryAtIndex(keyIndex: Int, key: K, value:
+         }
+     }
+     throwsOnlyIf { false }
++    require(keyIndex < size)
+     val newBuffer = arrayOfNulls<Any?>(this.size + ENTRY_SIZE)
+     this.copyInto(newBuffer, endIndex = keyIndex)
+     this.copyInto(newBuffer, keyIndex + ENTRY_SIZE, startIndex = keyIndex, endIndex = this.size)
+@@ -78,6 +79,7 @@ private fun Array<Any?>.replaceEntryWithNode(keyIndex: Int, nodeIndex: Int, newN
+         }
+     }
+     throwsOnlyIf { false }
++    require(nodeIndex < size)
+     val newNodeIndex = nodeIndex - ENTRY_SIZE // place where to insert new node in the new buffer
+     val newBuffer = arrayOfNulls<Any?>(this.size - ENTRY_SIZE + 1)
+     this.copyInto(newBuffer, endIndex = keyIndex)
+@@ -112,6 +114,7 @@ private fun Array<Any?>.removeEntryAtIndex(keyIndex: Int): Array<Any?> {
+         }
+     }
+     throwsOnlyIf { false }
++    require(keyIndex > 0)
+     val newBuffer = arrayOfNulls<Any?>(this.size - ENTRY_SIZE)
+     this.copyInto(newBuffer, endIndex = keyIndex)
+     this.copyInto(newBuffer, keyIndex, startIndex = keyIndex + ENTRY_SIZE, endIndex = this.size)
+@@ -133,6 +136,7 @@ private fun Array<Any?>.removeNodeAtIndex(nodeIndex: Int): Array<Any?> {
+         }
+     }
+     throwsOnlyIf { false }
++    require(nodeIndex > 0)
+     val newBuffer = arrayOfNulls<Any?>(this.size - 1)
+     this.copyInto(newBuffer, endIndex = nodeIndex)
+     this.copyInto(newBuffer, nodeIndex, startIndex = nodeIndex + 1, endIndex = this.size)
+diff --git a/core/commonMain/src/implementations/immutableSet/TrieNode.kt b/core/commonMain/src/implementations/immutableSet/TrieNode.kt
+index 8e9cafc..a569c1d 100644
+--- a/core/commonMain/src/implementations/immutableSet/TrieNode.kt
++++ b/core/commonMain/src/implementations/immutableSet/TrieNode.kt
+@@ -49,6 +49,7 @@ private fun <E> Array<Any?>.addElementAtIndex(index: Int, element: E): Array<Any
+         }
+     }
+     throwsOnlyIf { false }
++    require(index < size)
+     val newBuffer = arrayOfNulls<Any?>(this.size + 1)
+     this.copyInto(newBuffer, endIndex = index)
+     this.copyInto(newBuffer, index + 1, index, this.size)
+@@ -71,6 +72,7 @@ private fun Array<Any?>.removeCellAtIndex(cellIndex: Int): Array<Any?> {
+         }
+     }
+     throwsOnlyIf { false }
++    require(cellIndex > 0)
+     val newBuffer = arrayOfNulls<Any?>(this.size - 1)
+     this.copyInto(newBuffer, endIndex = cellIndex)
+     this.copyInto(newBuffer, cellIndex, cellIndex + 1, this.size)

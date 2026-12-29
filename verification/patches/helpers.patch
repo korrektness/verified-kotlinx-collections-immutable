@@ -1,5 +1,5 @@
 diff --git a/core/commonMain/src/implementations/immutableList/Utils.kt b/core/commonMain/src/implementations/immutableList/Utils.kt
-index 888c6b3..4329ed0 100644
+index 888c6b3..e8328b0 100644
 --- a/core/commonMain/src/implementations/immutableList/Utils.kt
 +++ b/core/commonMain/src/implementations/immutableList/Utils.kt
 @@ -5,6 +5,7 @@
@@ -18,7 +18,7 @@ index 888c6b3..4329ed0 100644
  internal fun <E> persistentVectorOf(): PersistentList<E> {
      return SmallPersistentVector.EMPTY
  }
-@@ -21,6 +23,12 @@ internal fun <E> persistentVectorOf(): PersistentList<E> {
+@@ -21,6 +23,13 @@ internal fun <E> persistentVectorOf(): PersistentList<E> {
  
  /** Creates new buffer of [MAX_BUFFER_SIZE] capacity having first element initialized with the specified [element]. */
  internal fun presizedBufferWith(element: Any?): Array<Any?> {
@@ -28,10 +28,11 @@ index 888c6b3..4329ed0 100644
 +        it[0] === element
 +        forAll<Int> { i -> (1 <= i && i < MAX_BUFFER_SIZE) implies (it[i] === null) }
 +    }
++    throwsOnlyIf { false }
      val buffer = arrayOfNulls<Any?>(MAX_BUFFER_SIZE)
      buffer[0] = element
      return buffer
-@@ -32,11 +40,27 @@ internal fun presizedBufferWith(element: Any?): Array<Any?> {
+@@ -32,11 +41,27 @@ internal fun presizedBufferWith(element: Any?): Array<Any?> {
   * `shift` equal to zero corresponds to the bottommost (leaf) level.
   * For each upper level `shift` increments by [LOG_MAX_BUFFER_SIZE].
   */
@@ -64,7 +65,7 @@ index 888c6b3..4329ed0 100644
 +    return (vectorSize - 1) and MAX_BUFFER_SIZE_MINUS_ONE.inv()
 +}
 diff --git a/core/commonMain/src/implementations/immutableMap/TrieNode.kt b/core/commonMain/src/implementations/immutableMap/TrieNode.kt
-index f368541..fa633b4 100644
+index f368541..e7a3d99 100644
 --- a/core/commonMain/src/implementations/immutableMap/TrieNode.kt
 +++ b/core/commonMain/src/implementations/immutableMap/TrieNode.kt
 @@ -5,6 +5,7 @@
@@ -75,7 +76,7 @@ index f368541..fa633b4 100644
  import kotlinx.collections.immutable.internal.DeltaCounter
  import kotlinx.collections.immutable.internal.MutabilityOwnership
  import kotlinx.collections.immutable.internal.assert
-@@ -26,12 +27,28 @@ internal const val MAX_SHIFT = 30
+@@ -26,12 +27,29 @@ internal const val MAX_SHIFT = 30
   * [shift] must not exceed [MAX_SHIFT]. Kotlin takes `Int` shift counts mod 32, so overrunning it
   * yields a garbage segment instead of failing.
   */
@@ -101,10 +102,11 @@ index f368541..fa633b4 100644
 +            (keyIndex + ENTRY_SIZE <= i && i < it.size) implies (it[i] === this@insertEntryAtIndex[i - ENTRY_SIZE])
 +        }
 +    }
++    throwsOnlyIf { false }
      val newBuffer = arrayOfNulls<Any?>(this.size + ENTRY_SIZE)
      this.copyInto(newBuffer, endIndex = keyIndex)
      this.copyInto(newBuffer, keyIndex + ENTRY_SIZE, startIndex = keyIndex, endIndex = this.size)
-@@ -41,6 +58,24 @@ private fun <K, V> Array<Any?>.insertEntryAtIndex(keyIndex: Int, key: K, value:
+@@ -41,6 +59,25 @@ private fun <K, V> Array<Any?>.insertEntryAtIndex(keyIndex: Int, key: K, value:
  }
  
  private fun Array<Any?>.replaceEntryWithNode(keyIndex: Int, nodeIndex: Int, newNode: TrieNode<*, *>): Array<Any?> {
@@ -126,10 +128,11 @@ index f368541..fa633b4 100644
 +            (nodeIndex - 1 <= i && i < it.size) implies (it[i] === this@replaceEntryWithNode[i + 1])
 +        }
 +    }
++    throwsOnlyIf { false }
      val newNodeIndex = nodeIndex - ENTRY_SIZE // place where to insert new node in the new buffer
      val newBuffer = arrayOfNulls<Any?>(this.size - ENTRY_SIZE + 1)
      this.copyInto(newBuffer, endIndex = keyIndex)
-@@ -50,6 +85,7 @@ private fun Array<Any?>.replaceEntryWithNode(keyIndex: Int, nodeIndex: Int, newN
+@@ -50,6 +87,7 @@ private fun Array<Any?>.replaceEntryWithNode(keyIndex: Int, nodeIndex: Int, newN
      return newBuffer
  }
  
@@ -137,7 +140,7 @@ index f368541..fa633b4 100644
  private fun <K, V> Array<Any?>.replaceNodeWithEntry(nodeIndex: Int, keyIndex: Int, key: K, value: V): Array<Any?> {
      val newBuffer = this.copyOf(this.size + 1)
      newBuffer.copyInto(newBuffer, nodeIndex + 2, nodeIndex + 1, this.size)
-@@ -60,6 +96,19 @@ private fun <K, V> Array<Any?>.replaceNodeWithEntry(nodeIndex: Int, keyIndex: In
+@@ -60,6 +98,20 @@ private fun <K, V> Array<Any?>.replaceNodeWithEntry(nodeIndex: Int, keyIndex: In
  }
  
  private fun Array<Any?>.removeEntryAtIndex(keyIndex: Int): Array<Any?> {
@@ -154,10 +157,11 @@ index f368541..fa633b4 100644
 +            (keyIndex <= i && i < it.size) implies (it[i] === this@removeEntryAtIndex[i + ENTRY_SIZE])
 +        }
 +    }
++    throwsOnlyIf { false }
      val newBuffer = arrayOfNulls<Any?>(this.size - ENTRY_SIZE)
      this.copyInto(newBuffer, endIndex = keyIndex)
      this.copyInto(newBuffer, keyIndex, startIndex = keyIndex + ENTRY_SIZE, endIndex = this.size)
-@@ -67,6 +116,19 @@ private fun Array<Any?>.removeEntryAtIndex(keyIndex: Int): Array<Any?> {
+@@ -67,6 +119,20 @@ private fun Array<Any?>.removeEntryAtIndex(keyIndex: Int): Array<Any?> {
  }
  
  private fun Array<Any?>.removeNodeAtIndex(nodeIndex: Int): Array<Any?> {
@@ -174,10 +178,11 @@ index f368541..fa633b4 100644
 +            (nodeIndex <= i && i < it.size) implies (it[i] === this@removeNodeAtIndex[i + 1])
 +        }
 +    }
++    throwsOnlyIf { false }
      val newBuffer = arrayOfNulls<Any?>(this.size - 1)
      this.copyInto(newBuffer, endIndex = nodeIndex)
      this.copyInto(newBuffer, nodeIndex, startIndex = nodeIndex + 1, endIndex = this.size)
-@@ -74,6 +136,7 @@ private fun Array<Any?>.removeNodeAtIndex(nodeIndex: Int): Array<Any?> {
+@@ -74,6 +140,7 @@ private fun Array<Any?>.removeNodeAtIndex(nodeIndex: Int): Array<Any?> {
  }
  
  
@@ -186,7 +191,7 @@ index f368541..fa633b4 100644
      private var dataMap: Int,
      private var nodeMap: Int,
 diff --git a/core/commonMain/src/implementations/immutableSet/TrieNode.kt b/core/commonMain/src/implementations/immutableSet/TrieNode.kt
-index 610cc18..d3d2cd6 100644
+index 610cc18..8e9cafc 100644
 --- a/core/commonMain/src/implementations/immutableSet/TrieNode.kt
 +++ b/core/commonMain/src/implementations/immutableSet/TrieNode.kt
 @@ -5,6 +5,7 @@
@@ -205,7 +210,7 @@ index 610cc18..d3d2cd6 100644
  internal fun indexSegment(index: Int, shift: Int): Int {
      assert { shift <= MAX_SHIFT }
      return (index shr shift) and MAX_BRANCHING_FACTOR_MINUS_ONE
-@@ -32,6 +34,20 @@ internal fun indexSegment(index: Int, shift: Int): Int {
+@@ -32,6 +34,21 @@ internal fun indexSegment(index: Int, shift: Int): Int {
  
  
  private fun <E> Array<Any?>.addElementAtIndex(index: Int, element: E): Array<Any?> {
@@ -223,10 +228,11 @@ index 610cc18..d3d2cd6 100644
 +            (index + 1 <= i && i < it.size) implies (it[i] === this@addElementAtIndex[i - 1])
 +        }
 +    }
++    throwsOnlyIf { false }
      val newBuffer = arrayOfNulls<Any?>(this.size + 1)
      this.copyInto(newBuffer, endIndex = index)
      this.copyInto(newBuffer, index + 1, index, this.size)
-@@ -40,6 +56,19 @@ private fun <E> Array<Any?>.addElementAtIndex(index: Int, element: E): Array<Any
+@@ -40,6 +57,20 @@ private fun <E> Array<Any?>.addElementAtIndex(index: Int, element: E): Array<Any
  }
  
  private fun Array<Any?>.removeCellAtIndex(cellIndex: Int): Array<Any?> {
@@ -243,10 +249,11 @@ index 610cc18..d3d2cd6 100644
 +            (cellIndex <= i && i < it.size) implies (it[i] === this@removeCellAtIndex[i + 1])
 +        }
 +    }
++    throwsOnlyIf { false }
      val newBuffer = arrayOfNulls<Any?>(this.size - 1)
      this.copyInto(newBuffer, endIndex = cellIndex)
      this.copyInto(newBuffer, cellIndex, cellIndex + 1, this.size)
-@@ -52,6 +81,7 @@ private fun Array<Any?>.removeCellAtIndex(cellIndex: Int): Array<Any?> {
+@@ -52,6 +83,7 @@ private fun Array<Any?>.removeCellAtIndex(cellIndex: Int): Array<Any?> {
   *
   * return number of elements written to [newArray]
   **/
@@ -254,7 +261,7 @@ index 610cc18..d3d2cd6 100644
  @IgnorableReturnValue
  private inline fun Array<Any?>.filterTo(
      newArray: Array<Any?>,
-@@ -73,6 +103,7 @@ private inline fun Array<Any?>.filterTo(
+@@ -73,6 +105,7 @@ private inline fun Array<Any?>.filterTo(
      return j
  }
  
@@ -263,10 +270,10 @@ index 610cc18..d3d2cd6 100644
      var bitmap: Int,
      var buffer: Array<Any?>,
 diff --git a/core/commonMain/src/internal/ListImplementation.kt b/core/commonMain/src/internal/ListImplementation.kt
-index 9c07646..156f3c2 100644
+index 9c07646..4f334a2 100644
 --- a/core/commonMain/src/internal/ListImplementation.kt
 +++ b/core/commonMain/src/internal/ListImplementation.kt
-@@ -5,12 +5,17 @@
+@@ -5,12 +5,18 @@
  
  package kotlinx.collections.immutable.internal
  
@@ -281,10 +288,11 @@ index 9c07646..156f3c2 100644
 +            changes()
 +            0 <= index && index < size
 +        }
++        throwsOnlyIf { index < 0 || index >= size }
          if (index !in 0..<size) {
              throw IndexOutOfBoundsException("index: $index, size: $size")
          }
-@@ -18,6 +23,10 @@ internal object ListImplementation {
+@@ -18,6 +24,11 @@ internal object ListImplementation {
  
      @JvmStatic
      internal fun checkPositionIndex(index: Int, size: Int) {
@@ -292,10 +300,11 @@ index 9c07646..156f3c2 100644
 +            changes()
 +            0 <= index && index <= size
 +        }
++        throwsOnlyIf { index < 0 || index > size }
          if (index !in 0..size) {
              throw IndexOutOfBoundsException("index: $index, size: $size")
          }
-@@ -25,6 +34,10 @@ internal object ListImplementation {
+@@ -25,6 +36,11 @@ internal object ListImplementation {
  
      @JvmStatic
      internal fun checkRangeIndexes(fromIndex: Int, toIndex: Int, size: Int) {
@@ -303,10 +312,11 @@ index 9c07646..156f3c2 100644
 +            changes()
 +            0 <= fromIndex && fromIndex <= toIndex && toIndex <= size
 +        }
++        throwsOnlyIf { fromIndex < 0 || fromIndex > toIndex || toIndex > size }
          if (fromIndex < 0 || toIndex > size) {
              throw IndexOutOfBoundsException("fromIndex: $fromIndex, toIndex: $toIndex, size: $size")
          }
-@@ -34,6 +47,7 @@ internal object ListImplementation {
+@@ -34,6 +50,7 @@ internal object ListImplementation {
      }
  
      @JvmStatic
@@ -314,7 +324,7 @@ index 9c07646..156f3c2 100644
      internal fun orderedHashCode(c: Collection<*>): Int {
          var hashCode = 1
          for (e in c) {
-@@ -43,6 +57,7 @@ internal object ListImplementation {
+@@ -43,6 +60,7 @@ internal object ListImplementation {
      }
  
      @JvmStatic

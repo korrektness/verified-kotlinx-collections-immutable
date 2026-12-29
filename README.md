@@ -1,14 +1,16 @@
 # kotlinx.collections.immutable with Kotlin proofs
 
-This repository adds [Jormungandr](https://github.com/korrektness/jormungandr) proofs to the [upstream library](#immutable-collections-library-for-kotlin) at `9d76f731`. It verifies one public operation, `SmallPersistentVector.get`, and 12 helpers on copies of the Kotlin sources. The contracts describe what holds **if the call returns normally** and rule out changes to existing shared objects. They do not prove termination, exception types or correctness of the collections as a whole.
+This repository adds [Jormungandr](https://github.com/korrektness/jormungandr) proofs to the [upstream library](#immutable-collections-library-for-kotlin) at `9d76f731`. It verifies one public operation, `SmallPersistentVector.get`, and 12 helpers on copies of the Kotlin sources. **A valid small-list read cannot throw, and an invalid one cannot return normally.** The proofs also rule out changes to existing shared objects. They do not prove termination or the exception class. See the [JVM checks and proof limits](VERIFICATION.md#what-the-exception-contracts-cover).
 
 | Contracts | What the proof establishes | Negative tests |
 |:--|:--|:--|
-| [Small persistent list: `get(index)`](verification/patches/reads.patch#L100) | `SmallPersistentVector.get` returns the exact reference at `index` in the backing buffer. The index is in bounds and the list size equals the buffer length. | [Read slot zero](verification/controls/reads.patch#L8) |
+| [Small persistent list: `get(index)`](verification/patches/reads.patch#L100) | Normal return requires `0 <= index < size` and gives the exact reference in that slot. An exception requires an invalid index. In both cases the size equals the buffer length. | [Read slot zero](verification/controls/reads.patch#L8) or [throw at a valid index](verification/controls/throws.patch) |
 | [List buffers and indexing](verification/patches/helpers.patch#L24) | `presizedBufferWith` puts the element in slot 0 and null in the other 31 slots. `indexSegment` masks the low five bits after a signed right shift of 0–30. `rootSize` returns the largest multiple of 32 strictly below a positive size. | [Move the element or return zero](verification/controls/helpers.patch#L5) |
-| [Map trie buffers](verification/patches/helpers.patch#L88) | `insertEntryAtIndex`, `replaceEntryWithNode`, `removeEntryAtIndex` and `removeNodeAtIndex` put the specified references in every slot, preserving the order of the rest. | [Write the wrong reference or omit a prefix](verification/controls/helpers.patch#L34) |
-| [Set trie buffers](verification/patches/helpers.patch#L211) | `addElementAtIndex` and `removeCellAtIndex` insert or delete one cell and preserve every other reference in order. | [Write null or omit a prefix](verification/controls/helpers.patch#L74) |
-| [List bounds](verification/patches/helpers.patch#L279) | `checkElementIndex`, `checkPositionIndex` and `checkRangeIndexes` return only for a valid element, insertion position or ordered range, respectively. | [Accept invalid bounds](verification/controls/helpers.patch#L96) |
+| [Map trie buffers](verification/patches/helpers.patch#L89) | `insertEntryAtIndex`, `replaceEntryWithNode`, `removeEntryAtIndex` and `removeNodeAtIndex` put the specified references in every slot, preserving the order of the rest. | [Write the wrong reference or omit a prefix](verification/controls/helpers.patch#L34) |
+| [Set trie buffers](verification/patches/helpers.patch#L216) | `addElementAtIndex` and `removeCellAtIndex` insert or delete one cell and preserve every other reference in order. | [Write null or omit a prefix](verification/controls/helpers.patch#L74) |
+| [List bounds](verification/patches/helpers.patch#L286) | `checkElementIndex`, `checkPositionIndex` and `checkRangeIndexes` cannot throw on valid arguments or return on invalid ones. The end position and empty ranges are valid; the end is not an element. | [Accept invalid bounds](verification/controls/helpers.patch#L96) or [reject valid bounds](verification/controls/throws.patch#L11) |
+
+The seven buffer-producing helpers above cannot throw under their stated preconditions. Their [exception controls](verification/controls/buffer-throws.patch) reject a null element or a legal insertion, replacement or removal.
 
 ## Run the proofs
 
@@ -19,7 +21,7 @@ scripts/reproduce.sh --helpers   # All proofs above and their negative tests
 scripts/reproduce.sh             # Same checks, plus six diagnostics and an unverified list demo
 ```
 
-Both runs must accept the original implementations and reject [one wrong read](verification/controls/reads.expected.txt) and [12 wrong helpers](verification/controls/helpers.expected.txt). The full run ends with `All checks passed` when the [diagnostics and demo](VERIFICATION.md#diagnostics-and-demo) also match their expected results, including unresolved proof obligations.
+Both runs must accept the original implementations and reject [one wrong read](verification/controls/reads.expected.txt), [12 wrong helper results](verification/controls/helpers.expected.txt) and spurious exceptions in [four list operations](verification/controls/throws.expected.txt) and [seven buffer edits](verification/controls/buffer-throws.expected.txt). The full run ends with `All checks passed` when the [diagnostics and demo](VERIFICATION.md#diagnostics-and-demo) also match their expected results, including unresolved proof obligations.
 
 [Assumptions and limits](VERIFICATION.md#trusted-facts) · [Patch order and test files](verification/README.md) · [Upstream library guide](#immutable-collections-library-for-kotlin)
 
